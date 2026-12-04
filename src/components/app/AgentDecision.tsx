@@ -28,15 +28,17 @@ export function AgentDecision({ chatId, scope, onReady, ready = true }: { chatId
     }
   }, [ready, onReady]);
 
-  if (!proposal && !error) return null;
-  const status = proposal?.status ?? "pending";
+  // No proposal, no card. Defaulting a missing proposal's status to "pending"
+  // is what turned every failed read into a go-ahead request for nothing.
+  if (!proposal) return null;
+  const status = proposal.status ?? "pending";
   const pending = status === "pending";
-  const dismissKey = `${proposal?.proposal_id}:${status}`;
-  const dismissible = !!proposal && !["pending", "approved"].includes(status);
+  const dismissKey = `${proposal.proposal_id}:${status}`;
+  const dismissible = !["pending", "approved"].includes(status);
   if (dismissible && dismissed === dismissKey && !error) return null;
 
-  const failed = proposal?.result?.failed ?? [];
-  const applied = proposal?.result?.applied ?? [];
+  const failed = proposal.result?.failed ?? [];
+  const applied = proposal.result?.applied ?? [];
   const messages: Record<string, string> = {
     applied: failed.length
       ? (applied.length
@@ -59,7 +61,7 @@ export function AgentDecision({ chatId, scope, onReady, ready = true }: { chatId
   return (
     <div className="nodrag nowheel min-w-0 shrink-0 px-3 pb-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
-        {proposal?.summary && (
+        {proposal.summary && (
           <p className="w-full break-words text-sm text-muted-foreground">{proposal.summary}</p>
         )}
         <p className="min-w-0 flex-1 basis-32 text-xs" role="status">
@@ -81,14 +83,11 @@ export function AgentDecision({ chatId, scope, onReady, ready = true }: { chatId
             try { localStorage.setItem(`aetea:decision-dismissed:${chatId}`, dismissKey); } catch { /* Optional preference. */ }
           }}>Dismiss</Button>
         )}
-        {!proposal && (
-          <Button variant="ghost" size="sm" className="min-h-11 shrink-0" onClick={() => void refresh()}>Retry</Button>
-        )}
       </div>
       {error && (
         <p role="alert" className="mt-1 text-xs text-destructive">
           {error}{" "}
-          <button className="min-h-11 underline" onClick={() => void refresh()}>Retry</button>
+          <button className="min-h-11 underline" onClick={() => void refresh()}>Check again</button>
         </p>
       )}
     </div>

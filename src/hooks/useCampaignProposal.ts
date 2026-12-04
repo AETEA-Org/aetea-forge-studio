@@ -60,8 +60,11 @@ export function useCampaignProposal(chatId?: string, scope?: string) {
   const [busy, setBusy] = useState(false);
   const deciding = useRef(false);
   const epoch = useRef(0);
+  const retryTimer = useRef<number | undefined>(undefined);
+  const failures = useRef(0);
   const refresh = useCallback(async () => {
     if (!chatId) return;
+    window.clearTimeout(retryTimer.current);
     const version = ++epoch.current;
     const before = readRunState(chatId).proposal;
     try {
@@ -73,12 +76,32 @@ export function useCampaignProposal(chatId?: string, scope?: string) {
       if (current?.status !== before?.status && current?.status === "applied") {
         refetchEverything(queryClient);
       }
-      setError(null);
-    } catch (err) {
-      if (version === epoch.current) setError(err instanceof Error ? err.message : "Could not check suggestions.");
+      failures.current = 0;
+      // A failed decision stays on screen until the proposal itself moves on,
+      // rather than being wiped by the next four-second poll before anyone
+      // has read it.
+      if (next?.proposal_id !== before?.proposal_id || next?.status !== before?.status) {
+        setError(null);
+      }
+    } catch {
+      // Silent on purpose: this read runs on every focus and every four
+      // seconds while a card is open, so it fails whenever a phone drops a
+      // request, and showing that drew a go-ahead card for a request that
+      // never existed (issue #138). With nothing loaded there is no poll to
+      // catch up, so a few quiet retries stand in for it, or a real proposal
+      // could stay hidden until the next focus.
+      if (version !== epoch.current || readRunState(chatId).proposal) return;
+      if (failures.current < 3) {
+        failures.current += 1;
+        retryTimer.current = window.setTimeout(() => { void refresh(); }, 2000 * failures.current);
+      }
     }
   }, [chatId, queryClient]);
-  const invalidateRequests = useCallback(() => { ++epoch.current; }, []);
+  const invalidateRequests = useCallback(() => {
+    ++epoch.current;
+    window.clearTimeout(retryTimer.current);
+    failures.current = 0;
+  }, []);
   useEffect(() => {
     setError(null);
     void refresh();
