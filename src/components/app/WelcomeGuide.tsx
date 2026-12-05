@@ -129,7 +129,7 @@ export function WelcomeGuide({ open, onClose }: WelcomeGuideProps) {
       >
         <DialogClose
           aria-label="Close welcome guide"
-          className="absolute right-3 top-3 rounded-full border border-border/70 p-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="absolute right-1 top-1 rounded-full border border-border/70 p-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:right-3 sm:top-3"
         >
           <X className="h-3 w-3" />
         </DialogClose>
@@ -140,8 +140,11 @@ export function WelcomeGuide({ open, onClose }: WelcomeGuideProps) {
           </DialogTitle>
         </header>
 
-        <DialogDescription asChild>
-          <div className="mx-auto mt-[clamp(0.375rem,1vw,0.5rem)] w-full max-w-[520px] space-y-2.5 break-normal hyphens-none text-center [overflow-wrap:normal] text-[0.625rem] leading-4 text-foreground/85 sm:space-y-3 sm:text-[0.7rem] sm:leading-4 [&_strong]:font-bold [&_strong]:text-foreground">
+        <DialogDescription
+          asChild
+          className="mx-auto mt-[clamp(0.375rem,1vw,0.5rem)] w-full max-w-[520px] space-y-2.5 break-normal hyphens-none text-center [overflow-wrap:normal] text-[9.5px] leading-4 text-foreground/85 sm:space-y-3 sm:text-[0.75rem] sm:leading-4 [&_strong]:font-bold [&_strong]:text-foreground"
+        >
+          <div>
             <p>
               <strong>Enjoy 1,000 free credits with 7 days of access to selected AETEA features.</strong>
             </p>
