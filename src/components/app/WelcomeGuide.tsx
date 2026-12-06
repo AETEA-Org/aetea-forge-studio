@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
 import {
   Dialog,
@@ -7,29 +8,74 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const steps = [
-  {
-    id: 1,
-    text: <>
-      Click <strong>Settings</strong> at the bottom left (see arrow) and select a plan to add
-      credits in <strong>Billing</strong>.
-    </>,
-  },
-  {
-    id: 2,
-    text: <>
-      Add your <strong>brief</strong> using the provided formats or type it
-      directly in the <strong>description box</strong>.
-    </>,
-  },
-  {
-    id: 3,
-    text: <>
-      Choose <strong>Brainstorm</strong> to explore ideas and generate specific deliverables, or choose <strong>Campaign</strong> to dissect your brief, conduct research, develop
-      strategy, build creative, and generate a broader range of assets.
-    </>,
-  },
+const CONFETTI_DURATION_MS = 1_200;
+const NOTE_REVEAL_DELAY_MS = 220;
+const CONFETTI_PIECE_COUNT = 144;
+const CONFETTI_COLORS = [
+  "#3091ff",
+  "#65c7ff",
+  "#3b82f6",
+  "#3091ff",
+  "#4de3b0",
+  "#2dd4bf",
+  "#4de3b0",
+  "#8f7cff",
+  "#b794f6",
+  "#7c5cff",
+  "#8f7cff",
+  "#ffffff",
+  "#ffcf4a",
+  "#ff6b8a",
 ];
+
+function seeded(index: number, factor: number, modulus: number) {
+  return ((index * factor) % modulus) / modulus;
+}
+
+function HolidayConfetti() {
+  const pieces = useMemo(() => Array.from({ length: CONFETTI_PIECE_COUNT }, (_, index) => {
+    const angle = (index / CONFETTI_PIECE_COUNT) * Math.PI * 2 + seeded(index, 17, 31) * 0.45;
+    const spread = seeded(index, 29, 47);
+    const distance = 12 + Math.pow(spread, 1.7) * 39;
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance - 8;
+    const size = (4 + Math.round(seeded(index, 13, 19) * 3)) * 1.5;
+    const halfSize = size / 2;
+
+    return {
+      id: index,
+      style: {
+        "--confetti-x": `${x.toFixed(1)}vw`,
+        "--confetti-y": `${y.toFixed(1)}vh`,
+        "--confetti-final-y": `${(y + 20 + seeded(index, 31, 37) * 15).toFixed(1)}vh`,
+        "--confetti-rotation": `${Math.round(360 + seeded(index, 37, 43) * 720)}deg`,
+        "--confetti-delay": `${Math.round(seeded(index, 11, 23) * 100)}ms`,
+        "--confetti-duration": `${Math.round(900 + seeded(index, 41, 53) * 250)}ms`,
+        width: 0,
+        height: 0,
+        borderLeft: `${halfSize}px solid transparent`,
+        borderRight: `${halfSize}px solid transparent`,
+        borderBottom: `${size}px solid ${CONFETTI_COLORS[index % CONFETTI_COLORS.length]}`,
+        filter: "drop-shadow(0 0 4px rgba(255,255,255,0.35))",
+      } as CSSProperties,
+    };
+  }), []);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[110] overflow-hidden"
+    >
+      {pieces.map((piece) => (
+        <span
+          key={piece.id}
+          className="welcome-confetti-piece absolute left-1/2 top-1/2"
+          style={piece.style}
+        />
+      ))}
+    </div>
+  );
+}
 
 interface WelcomeGuideProps {
   open: boolean;
@@ -37,57 +83,86 @@ interface WelcomeGuideProps {
 }
 
 export function WelcomeGuide({ open, onClose }: WelcomeGuideProps) {
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [showDialog, setShowDialog] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setShowConfetti(false);
+      setShowDialog(false);
+      return;
+    }
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      setShowConfetti(false);
+      setShowDialog(true);
+      return;
+    }
+
+    setShowDialog(false);
+    setShowConfetti(true);
+    const revealTimer = window.setTimeout(() => {
+      setShowDialog(true);
+    }, NOTE_REVEAL_DELAY_MS);
+    const confettiTimer = window.setTimeout(() => {
+      setShowConfetti(false);
+    }, CONFETTI_DURATION_MS);
+
+    return () => {
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(confettiTimer);
+    };
+  }, [open]);
+
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <>
+      {showConfetti && <HolidayConfetti />}
+      <Dialog open={open && showDialog} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
         hideCloseButton
         overlayClassName="bg-transparent bg-gradient-to-b from-black/90 to-black/80"
         onEscapeKeyDown={(event) => event.preventDefault()}
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
-        className="welcome-guide-scrollbar max-h-[78vh] min-w-[260px] w-[70vw] max-w-[640px] justify-items-center overflow-y-auto rounded-2xl border border-primary/40 bg-background/95 p-[clamp(1rem,2vw,1.25rem)] shadow-[0_0_42px_rgba(48,145,255,0.28)] backdrop-blur-xl sm:max-h-[90vh] md:overflow-y-visible"
+        className="welcome-guide-reveal welcome-guide-scrollbar !left-[calc(50%+1rem)] z-[100] max-h-[78vh] min-w-[230px] w-[64vw] max-w-[640px] justify-items-center overflow-y-auto rounded-2xl border border-primary/40 bg-background/95 p-[clamp(1rem,2vw,1.25rem)] shadow-[0_0_42px_rgba(48,145,255,0.28)] backdrop-blur-xl sm:!left-1/2 sm:min-w-[260px] sm:w-[70vw] sm:max-h-[90vh] md:overflow-y-visible"
       >
         <DialogClose
           aria-label="Close welcome guide"
-          className="absolute right-3 top-3 rounded-full border border-border/70 p-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="absolute right-1 top-1 rounded-full border border-border/70 p-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:right-3 sm:top-3"
         >
           <X className="h-3 w-3" />
         </DialogClose>
 
         <header className="w-full text-center">
-          <DialogTitle className="font-display text-[clamp(2.5rem,7vw,3rem)] font-bold tracking-tight">
-            Welcome!
+          <DialogTitle className="font-display text-[clamp(2.5rem,7vw,3rem)] font-bold leading-[0.88] tracking-tight">
+            Let’s get started!
           </DialogTitle>
-          <DialogDescription className="mx-auto mt-0 whitespace-nowrap text-center text-[clamp(0.65rem,1.7vw,0.75rem)] leading-[clamp(0.875rem,2vw,1rem)] text-foreground/80">
-            Let&apos;s get started in three simple steps:
-          </DialogDescription>
         </header>
 
-        <div className="mt-[clamp(0.75rem,2vw,1rem)] grid w-full gap-y-[clamp(0.75rem,2vw,1rem)] md:grid-cols-3 md:gap-x-[clamp(1.25rem,3vw,1.5rem)]">
-          {steps.map((step, index) => (
-            <section key={step.id} className="flex flex-col items-center px-[clamp(0.25rem,1vw,0.5rem)] text-center">
-              <div className="flex h-[clamp(4.5rem,12vw,5rem)] w-[clamp(4.5rem,12vw,5rem)] shrink-0 items-center justify-center rounded-full border border-primary/60 bg-primary/10 font-sans text-[clamp(2rem,5.5vw,2.25rem)] font-extrabold text-primary shadow-[0_0_24px_rgba(48,145,255,0.18)]">
-                {index + 1}
-              </div>
-              <p className="mt-[clamp(0.75rem,2vw,1rem)] break-normal hyphens-none text-pretty text-center [overflow-wrap:normal] text-[clamp(0.625rem,1.45vw,0.65rem)] leading-[clamp(0.875rem,1.8vw,0.9rem)] text-muted-foreground [&_strong]:font-bold [&_strong]:text-foreground">
-                {step.text}
-              </p>
-            </section>
-          ))}
-        </div>
-
-        <div className="mx-auto mt-[clamp(0.125rem,0.5vw,0.25rem)] h-px w-3/5 bg-border/70" />
-
-        <div className="mx-auto w-full max-w-[520px] space-y-[clamp(0.125rem,0.5vw,0.25rem)] break-normal hyphens-none text-center [overflow-wrap:normal] text-[clamp(0.625rem,1.45vw,0.65rem)] leading-[clamp(0.875rem,1.8vw,0.9rem)] text-foreground/85">
-          <p>Use the chat box to refine your work with AETEA.</p>
-          <p>Hover over any element to see what it does.</p>
-          <p>
-            Choose from three intelligence settings: AETEA Lite, AETEA, or AETEA Max, or
-            <br className="hidden sm:block" />
-            keep using Auto to let AETEA select the best fit for the work at hand.
-          </p>
-        </div>
+        <DialogDescription
+          asChild
+          className="mx-auto mt-[clamp(0.375rem,1vw,0.5rem)] w-full max-w-[520px] space-y-2.5 break-normal hyphens-none text-center [overflow-wrap:normal] text-[9.5px] leading-4 text-foreground/85 sm:space-y-3 sm:text-[0.75rem] sm:leading-4 [&_strong]:font-bold [&_strong]:text-foreground"
+        >
+          <div>
+            <p>
+              <strong>Enjoy 1,000 free credits with 7 days of access to selected AETEA features.</strong>
+            </p>
+            <p>
+              Upload or type your brief. Use <strong>Brainstorm</strong> to develop ideas, create
+              specific deliverables, and refine your work through chat.
+            </p>
+            <p>
+              To unlock <strong>Campaign</strong> and its capabilities across research, strategy,
+              creative, and asset development, select a subscription plan under Settings &gt;
+              Billing (see arrow).
+            </p>
+            <p>Hover over any element to see what it does.</p>
+            <p>Happy exploring!</p>
+          </div>
+        </DialogDescription>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+    </>
   );
 }

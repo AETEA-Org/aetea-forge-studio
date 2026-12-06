@@ -22,6 +22,7 @@ import {
   Plus,
   Sparkles,
   Check,
+  Lock,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -55,7 +56,8 @@ import type { Character } from "@/types/api";
 export type ChatMode = "brainstorm" | "campaign";
 import { ConfirmVideoDialog } from "@/components/app/billing/ConfirmVideoDialog";
 import { videoCreditsFor } from "@/components/app/billing/videoCost";
-import { useBalance } from "@/hooks/useBilling";
+import { useBalance, useLocked } from "@/hooks/useBilling";
+import { UpgradeDialog } from "@/components/app/billing/UpgradeDialog";
 import { formatCredits } from "@/components/app/billing/format";
 
 export type GenerationMode = "general" | "image" | "video";
@@ -441,6 +443,11 @@ export function TierPicker({
   disabled: boolean;
 }) {
   const [options, setOptions] = useState<TierOption[]>([]);
+  // Max is not included on free credits (AETEA-AI#146); Start or a plan unlocks it. It stays in
+  // the list, locked, so people can see what a plan adds; choosing it opens
+  // the plans instead of changing the tier.
+  const maxLocked = useLocked("max");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -469,6 +476,8 @@ export function TierPicker({
   const unknown = !matched;
 
   return (
+    <>
+    <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -508,10 +517,11 @@ export function TierPicker({
       >
         {options.map((option) => {
           const selected = option.code === current.code;
+          const locked = maxLocked && option.code === MAX_TIER;
           return (
             <DropdownMenuItem
               key={option.code}
-              onClick={() => onChange(option.code)}
+              onClick={() => (locked ? setUpgradeOpen(true) : onChange(option.code))}
               // Not `bg-accent`. In this theme `--accent` is the brand blue,
               // not the quiet grey shadcn assumes, so the selected row came out
               // as a solid blue slab and hovering any row did the same.
@@ -521,12 +531,19 @@ export function TierPicker({
                 <span
                   className={cn(
                     "text-sm font-medium",
-                    selected && "text-primary"
+                    selected && "text-primary",
+                    locked && "text-muted-foreground"
                   )}
                 >
                   {option.display_name}
                 </span>
                 {selected && <Check className="h-3.5 w-3.5 text-primary" />}
+                {locked && (
+                  <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    Needs an upgrade
+                  </span>
+                )}
               </span>
               <span className="whitespace-normal text-xs leading-snug text-muted-foreground">
                 {option.description}
@@ -536,8 +553,62 @@ export function TierPicker({
         })}
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
+
+/**
+ * Brainstorm / Campaign. On an account whose plan does not include Campaign
+ * (AETEA-AI#146) the switch shows a lock and opens the plans instead of
+ * flipping to a mode the server would refuse.
+ */
+function ModeToggle({
+  mode,
+  onToggle,
+  disabled,
+}: {
+  mode: ChatMode;
+  onToggle: () => void;
+  disabled: boolean;
+}) {
+  const campaignLocked = useLocked("campaign");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const locked = campaignLocked && mode === "brainstorm";
+  const button = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={locked ? () => setUpgradeOpen(true) : onToggle}
+      disabled={disabled}
+      className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-muted-foreground"
+    >
+      {mode === "brainstorm" ? (
+        <Lightbulb className="h-3.5 w-3.5" />
+      ) : (
+        <LayoutDashboard className="h-3.5 w-3.5" />
+      )}
+      <span className="text-xs font-medium capitalize">{mode}</span>
+      {locked && <Lock className="h-3 w-3 opacity-70" aria-label="Campaign is locked" />}
+    </Button>
+  );
+  return (
+    <>
+      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+      {locked ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent side="top">Campaign comes with Start or a plan</TooltipContent>
+        </Tooltip>
+      ) : (
+        button
+      )}
+    </>
+  );
+}
+
+/** The tier code the backend uses for AETEA Max. */
+const MAX_TIER = "aetea-max";
 
 function OptionPopover({
   tip,
@@ -970,21 +1041,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
             />
           )}
           {onModeToggle && mode !== undefined && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onModeToggle}
-              disabled={isStreaming || disabled}
-              className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-muted-foreground"
-            >
-              {mode === "brainstorm" ? (
-                <Lightbulb className="h-3.5 w-3.5" />
-              ) : (
-                <LayoutDashboard className="h-3.5 w-3.5" />
-              )}
-              <span className="text-xs font-medium capitalize">{mode}</span>
-            </Button>
+            <ModeToggle mode={mode} onToggle={onModeToggle} disabled={isStreaming || disabled} />
           )}
 
         {enableGenerationModes && (

@@ -86,7 +86,7 @@ export function Navbar() {
               >
                 Start a brief
               </Button>
-              <span className={`${hoverLabelClass} right-0`}>Begin working with AETEA</span>
+              <span className={`${hoverLabelClass} right-0`}>SIGN IN TO BEGIN WORKING WITH AETEA</span>
             </Link>
             <div className="group relative">
               <Button asChild variant="ghost" size="sm" className={desktopControlClass}>
@@ -122,7 +122,7 @@ export function Navbar() {
                 <Button variant="ghost" size="sm" className={compactControlClass}>
                   Start a brief
                 </Button>
-                <span className={`${hoverLabelClass} right-0`}>Begin working with AETEA</span>
+                <span className={`${hoverLabelClass} right-0`}>SIGN IN TO BEGIN WORKING WITH AETEA</span>
               </Link>
               <div className="group relative">
                 <Button asChild variant="ghost" size="sm" className={compactControlClass}>

@@ -32,6 +32,18 @@ export function useBalance(enabled: boolean = true) {
   });
 }
 
+/**
+ * Whether a feature is locked for this account, by the backend's own list.
+ *
+ * False while the balance is loading or failed: a lock is an upgrade prompt,
+ * and showing one to a paying customer because a request was slow is worse
+ * than letting the backend refuse the odd request it would refuse anyway.
+ */
+export function useLocked(feature: "max" | "campaign"): boolean {
+  const balance = useBalance();
+  return balance.data?.locked?.includes(feature) ?? false;
+}
+
 export function usePlan(enabled: boolean = true) {
   const { user } = useAuth();
   return useQuery({

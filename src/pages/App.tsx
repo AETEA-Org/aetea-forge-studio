@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, FileText, Sparkles, AlertCircle, Loader2, Lightbulb } from "lucide-react";
+import { Upload, FileText, Sparkles, AlertCircle, Loader2, Lightbulb, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateProject } from "@/hooks/useCreateProject";
@@ -11,6 +11,8 @@ import { startTurn } from "@/services/agentRun";
 import { TierPicker } from "@/components/app/ChatInput";
 import { OutOfCredits } from "@/components/app/billing/OutOfCredits";
 import { CampaignCostNote } from "@/components/app/billing/CampaignCostNote";
+import { UpgradeDialog } from "@/components/app/billing/UpgradeDialog";
+import { useLocked } from "@/hooks/useBilling";
 import { reportSendFailure } from "@/services/sendFailure";
 import { BRIEF_EXTENSIONS, BRIEF_FILE_ACCEPT, BRIEF_TYPE_LABEL, partitionChatFiles, summarizeFileErrors } from "@/lib/chatFileValidation";
 import { cn } from "@/lib/utils";
@@ -85,6 +87,8 @@ export default function App() {
   // balance.
   const [tier, setTier] = useState<string>("auto");
   const [outOfCredits, setOutOfCredits] = useState(false);
+  const campaignLocked = useLocked("campaign");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const handleSubmit = async () => {
     if (!briefText.trim() && files.length === 0) {
@@ -272,6 +276,22 @@ export default function App() {
                 )}
                 {isStartingBrainstorm ? "Opening…" : "Brainstorm"}
               </Button>
+              {campaignLocked ? (
+                // Free credits do not include Campaign (AETEA-AI#146). Shown,
+                // so people can see what a plan adds, but locked: a click opens
+                // the plans rather than starting a build the server refuses.
+                <Button
+                  onClick={() => setUpgradeOpen(true)}
+                  disabled={isSubmitting || showLoadingScreen}
+                  size="sm"
+                  variant="outline"
+                  title="Campaign comes with Start or a plan"
+                  className="h-8 gap-1.5 rounded-lg border-dashed text-muted-foreground"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  Campaign
+                </Button>
+              ) : (
               <Button
                 onClick={handleSubmit}
                 disabled={isSubmitting || showLoadingScreen}
@@ -285,6 +305,8 @@ export default function App() {
                 )}
                 {isSubmitting ? "Processing…" : "Campaign"}
               </Button>
+              )}
+              <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
             </div>
           </div>
 
@@ -308,7 +330,7 @@ export default function App() {
           {outOfCredits && (
             <OutOfCredits
               compact
-              onTopUp={() => navigate("/app/settings?tab=billing")}
+              onTopUp={() => navigate("/app/settings?tab=billing&open=add")}
             />
           )}
 

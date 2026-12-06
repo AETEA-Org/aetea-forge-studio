@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useModification } from "@/hooks/useModification";
 import { useToast } from "@/hooks/use-toast";
 import { readRunState } from "@/services/agentRunState";
-import { ChatBusyError, runTurn, followRun, getRunStatus, cancelRun } from "@/services/agentRun";
+import { ChatBusyError, runTurn, followRun, getRunStatus, cancelRun, OUT_OF_CREDITS } from "@/services/agentRun";
 import type { AgentTurnHandlers, ProgressStep, RunConnectionState } from "@/services/agentRun";
 import { invalidateForDataChange, invalidateForRunEnd } from "@/services/dataChanged";
 import { reportSendFailure } from "@/services/sendFailure";
@@ -365,10 +365,14 @@ export default function DeliverableCanvasPage() {
       },
       onComplete: finish,
       onCancelled: finish,
-      onError: (message) => {
+      onError: (message, code) => {
         if (!current()) return;
         finish();
-        setRunError(message);
+        setRunError(
+          code === OUT_OF_CREDITS
+            ? "You're out of credits. Add credits or pick a plan under Settings > Billing to carry on. What was made is saved."
+            : message,
+        );
       },
     };
   };
