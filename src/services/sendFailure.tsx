@@ -1,5 +1,5 @@
 import { ToastAction } from "@/components/ui/toast";
-import { cancelRun, ChatBusyError, OutOfCreditsError } from "@/services/agentRun";
+import { cancelRun, ChatBusyError, OutOfCreditsError, PlanRequiredError } from "@/services/agentRun";
 import { isUnreachable, LEGAL_REQUIRED_MESSAGE } from "@/services/errorDetail";
 
 type ToastFn = (opts: {
@@ -73,10 +73,31 @@ export function reportSendFailure(
         <ToastAction
           altText="Add credits"
           onClick={() => {
-            window.location.href = "/app/settings?tab=billing";
+            window.location.href = "/app/settings?tab=billing&open=add";
           }}
         >
           Add credits
+        </ToastAction>
+      ),
+    });
+    return;
+  }
+
+  if (error instanceof PlanRequiredError) {
+    // Normally unreachable: the picker and the mode switch show these locked.
+    // A stale tab, or a plan that lapsed mid-session, can still get here, and
+    // the answer is the same as the lock's: show what unlocks it.
+    toast({
+      title: error.feature === "campaign" ? "Campaign needs an upgrade" : "AETEA Max needs an upgrade",
+      description: error.message,
+      action: (
+        <ToastAction
+          altText="See plans"
+          onClick={() => {
+            window.location.href = "/app/settings?tab=billing&open=plans";
+          }}
+        >
+          See plans
         </ToastAction>
       ),
     });

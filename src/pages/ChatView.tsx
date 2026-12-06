@@ -34,6 +34,8 @@ import { useCampaignProposal } from "@/hooks/useCampaignProposal";
 import { invalidateForDataChange } from "@/services/dataChanged";
 import { reportSendFailure } from "@/services/sendFailure";
 import { OutOfCredits } from "@/components/app/billing/OutOfCredits";
+import { useLocked } from "@/hooks/useBilling";
+import { Lock } from "lucide-react";
 import {
   acceptCampaignMode,
   declineCampaignMode,
@@ -44,6 +46,7 @@ import {
   runTurn,
   type AgentTurnHandlers,
   type ProgressStep,
+  OUT_OF_CREDITS,
 } from "@/services/agentRun";
 import { useRunStatusOnReturn } from "@/hooks/useRunStatusOnReturn";
 
@@ -148,11 +151,15 @@ export default function ChatView() {
         setSteps([]);
         setIsStreaming(false);
       },
-      onError: (msg) => {
+      onError: (msg, code) => {
         setStreamingContent("");
         setThinkingText("");
         setSteps([]);
         setIsStreaming(false);
+        if (code === OUT_OF_CREDITS) {
+          setOutOfCredits(true);
+          return;
+        }
         toast({ title: "Something went wrong", description: msg, variant: "destructive" });
       },
     }),
@@ -180,6 +187,7 @@ export default function ChatView() {
       setMode(chatData.mode);
     }
   }, [chatData?.mode]);
+  const campaignLocked = useLocked("campaign");
 
   // Stopping is the send button's other job while a run is going.
   const handleStop = useCallback(async () => {
@@ -341,7 +349,7 @@ export default function ChatView() {
               setIsStreaming(false);
               setOptimisticMessages([]);
             },
-            onError: async (errorMsg: string) => {
+            onError: async (errorMsg: string, code?: string) => {
               setShowCampaignLoading(false);
               setUpdateMessage(null);
               setStreamingContent("");
@@ -350,7 +358,11 @@ export default function ChatView() {
               setSteps([]);
               setIsStreaming(false);
               setOptimisticMessages([]);
-              toast({
+              if (code === OUT_OF_CREDITS) {
+                // Not a fault: the card offers the way to carry on, and the
+                // refetch below still brings back what the turn did write.
+                setOutOfCredits(true);
+              } else toast({
                 title: "Something went wrong",
                 description: errorMsg,
                 variant: "destructive",
@@ -486,7 +498,7 @@ export default function ChatView() {
               setOptimisticMessages([]);
               setSteps([]);
             },
-            onError: async (message) => {
+            onError: async (message, code) => {
               setShowCampaignLoading(false);
               await queryClient.refetchQueries({ queryKey: ["chat-messages", chatId] });
               if (controller.signal.aborted) return;
@@ -494,7 +506,9 @@ export default function ChatView() {
               setIsStreaming(false);
               setThinkingText("");
               setSteps([]);
-              toast({
+              if (code === OUT_OF_CREDITS) {
+                setOutOfCredits(true);
+              } else toast({
                 title: "Something went wrong",
                 description: message,
                 variant: "destructive",
@@ -617,11 +631,28 @@ export default function ChatView() {
 
         <AgentDecision chatId={chatId} ready={!isStreaming} onReady={() => { if (!isStreaming) chatInputRef.current?.focus(); }} />
 
+        {campaignLocked && mode === "campaign" && (
+          // A Campaign chat on an account whose credits do not include
+          // Campaign: said up front, rather than only after a refused send.
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/70 bg-primary/[0.07] px-4 py-3">
+            <p className="flex items-center gap-2 text-sm">
+              <Lock className="h-4 w-4 shrink-0 text-primary" />
+              <span>
+                This is a Campaign chat. Upgrade to Start or a plan to keep working on it. Your work
+                is saved.
+              </span>
+            </p>
+            <Button size="sm" onClick={() => navigate("/app/settings?tab=billing&open=plans")}>
+              See plans
+            </Button>
+          </div>
+        )}
+
         {outOfCredits && (
           <OutOfCredits
             compact
             className="mb-3"
-            onTopUp={() => navigate("/app/settings?tab=billing")}
+            onTopUp={() => navigate("/app/settings?tab=billing&open=add")}
           />
         )}
 

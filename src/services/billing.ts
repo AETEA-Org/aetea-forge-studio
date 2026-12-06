@@ -110,6 +110,16 @@ export interface BalanceSummary {
    */
   expired_credits: number;
   expired_at: string | null;
+  /**
+   * What this account may use (AETEA-AI#146). `free` has never paid, `start`
+   * bought Start, `plan` has held a subscription. Optional because an older
+   * backend does not send them, and absent means nothing is locked.
+   */
+  entitlement?: "free" | "start" | "plan" | null;
+  /** Feature codes this account cannot use: "max", "campaign". */
+  locked?: string[];
+  /** When the free trial credits end, if this account has them. */
+  trial_ends_at?: string | null;
 }
 
 /** One thing the customer asked for, not one provider call. */

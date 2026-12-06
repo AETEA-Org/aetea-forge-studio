@@ -119,8 +119,14 @@ export interface AgentTurnHandlers {
   onCampaignProposal?: (proposal: CampaignProposal) => void;
   onCancelled?: () => void;
   onComplete?: (answer: string) => void;
-  onError?: (message: string) => void;
+  /** `code` names the kind of ending when the server gave one. Since
+   *  AETEA-AI#146, `OUT_OF_CREDITS` means the run stopped because the credits
+   *  ran out: show the out-of-credits card, not an error. */
+  onError?: (message: string, code?: string) => void;
 }
+
+/** The run stopped because the account ran out of credits mid-turn. */
+export const OUT_OF_CREDITS = "OUT_OF_CREDITS";
 
 export interface StartTurnRequest {
   chatId: string;
@@ -235,6 +241,18 @@ export class OutOfCreditsError extends Error {
   }
 }
 
+/**
+ * The account's plan does not include what was asked for (AETEA-AI#146):
+ * AETEA Max, or Campaign. A `403` with `code: PLAN_REQUIRED`. Like running out
+ * of credits it is not a fault, so it gets its own type and an upgrade prompt.
+ */
+export class PlanRequiredError extends Error {
+  constructor(message: string, readonly feature: string) {
+    super(message);
+    this.name = "PlanRequiredError";
+  }
+}
+
 export async function startTurn(
   req: StartTurnRequest
 ): Promise<{ run_id: string; scope?: string }> {
@@ -269,6 +287,13 @@ export async function startTurn(
     body: form,
   });
   if (!response.ok) {
+    if (response.status === 403) {
+      const body = await response.clone().json().catch(() => null);
+      const detail = body?.detail;
+      if (detail?.code === "PLAN_REQUIRED") {
+        throw new PlanRequiredError(String(detail.message ?? "This needs a plan."), String(detail.feature ?? ""));
+      }
+    }
     const message = await readErrorMessage(response, "Could not start the message");
     if (response.status === 409) throw new ChatBusyError(message);
     if (response.status === 402) throw new OutOfCreditsError(message);
@@ -638,7 +663,8 @@ export async function followRun(
             case "error":
               updateRunState(chatId, { modeOffer: undefined }, options.scope);
               handlers.onError?.(
-                String(data.user_message ?? "Something went wrong.")
+                String(data.user_message ?? "Something went wrong."),
+                typeof data.code === "string" ? data.code : undefined,
               );
               break;
             default:
