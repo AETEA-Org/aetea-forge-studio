@@ -29,6 +29,24 @@ export function settingsNavigation(
   ];
 }
 
+/**
+ * Open Billing straight onto a way to buy credits.
+ *
+ * `open=add` lets the billing pane pick the right dialog for this account:
+ * top-ups for a subscriber, plans for everyone else, because a top-up checkout
+ * refuses anyone without a subscription (AETEA-AI#146). `open=plans` goes to
+ * the plans whatever the account, for a locked feature only a plan unlocks.
+ */
+export function billingNavigation(
+  location: Pick<Location, "pathname" | "search">,
+  open: "add" | "plans" = "add",
+): [To, NavigateOptions] {
+  return [
+    { pathname: "/app/settings", search: `?tab=billing&open=${open}` },
+    { state: { from: `${location.pathname}${location.search}` } },
+  ];
+}
+
 /** The screen Settings should return to. */
 export function settingsReturn(location: Pick<Location, "state">): To {
   const from = (location.state as { from?: unknown } | null)?.from;

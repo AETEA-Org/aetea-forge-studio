@@ -97,6 +97,9 @@ export function AgentProgress({ chatId, scope, isStreaming, thinkingText, steps,
     stalled: "This request stopped responding. Your saved work is kept.",
     interrupted: "This request was interrupted. Your saved work is kept.",
     failed: "This request couldn't finish. Your saved work is kept.",
+    // A run the credit gate stopped (AETEA-AI#146). Not a failure: the
+    // out-of-credits card below offers the way on.
+    out_of_credits: "Stopped when your credits ran out. Your saved work is kept.",
     stopped: "Stopped. Your saved work is kept.", completed: "Finished",
   };
   let label = labels[execution?.reason ?? ""] ?? labels.working;

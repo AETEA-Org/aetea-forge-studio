@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +40,36 @@ export function BillingPane() {
   const [plansOpen, setPlansOpen] = useState(false);
   const balance = useBalance();
   const plan = usePlan();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+
+  // Whether a top-up checkout would accept this person: the backend's own rule
+  // (`get_subscriber`), a subscription that is running and still inside its
+  // paid period. Start is a one-time purchase and never qualifies. Anyone else
+  // asking to add credits is shown the plans instead, which they can buy.
+  const canTopUp = (() => {
+    const current = plan.data;
+    if (!current || current.plan_id === "start") return false;
+    if (!["active", "trialing", "past_due"].includes(current.status ?? "")) return false;
+    const end = current.current_period_end;
+    return !end || new Date(end).getTime() > Date.now();
+  })();
+  const addCredits = () => (canTopUp ? setTopUpOpen(true) : setPlansOpen(true));
+
+  // Arrived from an "Add credits" or a locked feature (`billingNavigation`):
+  // open the dialog that can actually sell them something. Waits for the plan
+  // so the choice is made on the real subscription, then drops the parameter
+  // so closing the dialog does not reopen it.
+  const opening = searchParams.get("open");
+  useEffect(() => {
+    if (!opening || plan.isLoading) return;
+    if (opening === "add" && canTopUp) setTopUpOpen(true);
+    else setPlansOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("open");
+    // Keep the router state: it holds the screen Settings returns to.
+    setSearchParams(next, { replace: true, state: location.state });
+  }, [opening, plan.isLoading, canTopUp, searchParams, setSearchParams, location.state]);
   const portal = usePortal();
   const { toast } = useToast();
 
@@ -141,7 +172,7 @@ export function BillingPane() {
             <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Balance
             </span>
-            <Button size="sm" variant="outline" onClick={() => setTopUpOpen(true)}>
+            <Button size="sm" variant="outline" onClick={addCredits}>
               Add credits
             </Button>
           </div>

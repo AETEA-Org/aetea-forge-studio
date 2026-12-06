@@ -19,6 +19,7 @@ import {
   getRunStatus,
   runTurn,
   type ProgressStep,
+  OUT_OF_CREDITS,
 } from "@/services/agentRun";
 import { invalidateForDataChange } from "@/services/dataChanged";
 import { useNavigate } from "react-router-dom";
@@ -349,7 +350,7 @@ export function AICopilotPanel({
               }
               finish();
             },
-            onError: (errorMsg: string) => {
+            onError: (errorMsg: string, code?: string) => {
               if (updateClearTimeoutRef.current) {
                 clearTimeout(updateClearTimeoutRef.current);
                 updateClearTimeoutRef.current = null;
@@ -361,7 +362,8 @@ export function AICopilotPanel({
               setSteps([]);
               setIsStreaming(false);
               setOptimisticMessages([]);
-              setError(errorMsg);
+              if (code === OUT_OF_CREDITS) setOutOfCredits(true);
+              else setError(errorMsg);
               // Its two siblings above both refetch the thread before clearing
               // the screen, and this one did not: a failed turn in this panel
               // wiped whatever it had already written and then re-read nothing,
@@ -371,11 +373,15 @@ export function AICopilotPanel({
               void queryClient.refetchQueries({ queryKey: ["chat-messages", chatId] });
               isModifyingActiveRef.current = false;
               setIsModifying(false, null);
-              toast({
-                title: "Something went wrong",
-                description: errorMsg,
-                variant: "destructive",
-              });
+              // Out of credits already has its own card in the panel; a red
+              // toast on top would call an empty balance a fault.
+              if (code !== OUT_OF_CREDITS) {
+                toast({
+                  title: "Something went wrong",
+                  description: errorMsg,
+                  variant: "destructive",
+                });
+              }
               finish(errorMsg);
             },
           },
@@ -757,7 +763,7 @@ export function AICopilotPanel({
             <OutOfCredits
               compact
               className="mb-3"
-              onTopUp={() => navigate("/app/settings?tab=billing")}
+              onTopUp={() => navigate("/app/settings?tab=billing&open=add")}
             />
           )}
 

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,22 +27,30 @@ export function OutOfCredits({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-muted/30 text-center",
+        // Blue, the app's own accent, not red: this is an offer to carry on,
+        // and it has to stand out from the reply above it (AETEA-AI#146).
+        "rounded-xl border border-primary/70 bg-primary/[0.07] text-center",
         compact ? "p-5" : "p-8",
         className,
       )}
     >
-      <h3 className={cn("font-medium", compact ? "text-base" : "text-lg")}>
+      <h3
+        className={cn(
+          "flex items-center justify-center gap-2 font-semibold",
+          compact ? "text-base" : "text-lg",
+        )}
+      >
+        <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
         You're out of credits
       </h3>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Everything you've made is saved. Add credits to pick up where you left
-        off.
+        Everything you've made is saved. Add credits and AETEA picks up where
+        it stopped.
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={onTopUp}>Add credits</Button>
         <Button variant="outline" asChild>
-          <Link to="/pricing">See plans</Link>
+          <Link to="/app/settings?tab=billing&open=plans">See plans</Link>
         </Button>
       </div>
     </div>

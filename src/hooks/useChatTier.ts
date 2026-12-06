@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./useAuth";
 import { getChat, patchChat } from "@/services/api";
+import { useLocked } from "./useBilling";
 
 /** The default when a chat has never been sent on. */
 export const DEFAULT_TIER = "auto";
@@ -40,7 +41,14 @@ export function useChatTier(chatId: string | undefined) {
     retry: false,
   });
 
-  const tier = data?.tier ?? DEFAULT_TIER;
+  // A chat saved on Max by someone whose account no longer includes it (a
+  // trial, or a chat from before AETEA-AI#146) would send Max on every turn and
+  // be refused every time. It reads as Auto instead, which is what the backend
+  // would run anyway; the stored value is left alone, so buying a plan brings
+  // the choice back.
+  const maxLocked = useLocked("max");
+  const stored = data?.tier ?? DEFAULT_TIER;
+  const tier = maxLocked && stored === "aetea-max" ? DEFAULT_TIER : stored;
 
   const setTier = useCallback(
     (next: string) => {

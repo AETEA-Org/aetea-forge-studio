@@ -71,6 +71,13 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        // The out-of-credits pill (AETEA-AI#146): a ring that swells out of the
+        // pill and fades, so the pill itself stays still and readable.
+        "credits-pulse": {
+          "0%": { boxShadow: "0 0 0 0 rgba(239, 68, 68, 0.7)" },
+          "70%": { boxShadow: "0 0 0 10px rgba(239, 68, 68, 0)" },
+          "100%": { boxShadow: "0 0 0 0 rgba(239, 68, 68, 0)" },
+        },
         // Indeterminate progress: a band travelling across the track, for when
         // there is genuinely nothing to report a position against.
         shimmer: {
@@ -107,6 +114,7 @@ export default {
         },
       },
       animation: {
+        "credits-pulse": "credits-pulse 1.6s ease-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards",

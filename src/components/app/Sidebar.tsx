@@ -77,7 +77,7 @@ export function Sidebar({ collapsed, onToggle, showOnboardingCue = false, previe
           />
         )}
         <div className={cn("relative mb-2 flex", collapsed ? "justify-center" : "justify-start")}>
-          <CreditsPill preview={previewOnboarding} />
+          <CreditsPill preview={previewOnboarding} collapsed={collapsed} />
         </div>
       </div>
 
