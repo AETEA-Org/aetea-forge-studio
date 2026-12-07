@@ -150,7 +150,7 @@ export function CreditsPill({
             </span>
           ) : onTrial ? (
             <span>
-              Free credits for {dayWord(trialDays)} more. Start or a plan unlocks Campaign
+              Free credits for {dayWord(trialDays)} more. A plan unlocks Campaign
               and AETEA Max, and keeps you going after that.
             </span>
           ) : (

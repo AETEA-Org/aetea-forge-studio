@@ -25,7 +25,7 @@ import type { PlanId } from "@/services/billing";
  * Sending someone from their billing settings out to the marketing page to buy
  * something is a strange journey: they have already decided to be a customer,
  * and the pricing page is built to persuade a stranger. This shows the same
- * four plans, with the same figures from the same source, and buys in place.
+ * plans, with the same figures from the same source, and buys in place.
  *
  * The pricing page keeps its own copy of this flow — it serves people who are
  * not signed in and has to handle that. This one can assume a customer.
@@ -183,14 +183,12 @@ export function PlansDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-5xl">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Choose a plan</DialogTitle>
-          {/* Not "credits arrive every month": Start is a one-time purchase that
-              expires in 7 days, and it sits in this same list. */}
           <DialogDescription>
             Subscriptions grant credits every month and can be changed or
-            cancelled at any time. Start is a one-time purchase.
+            cancelled at any time.
           </DialogDescription>
         </DialogHeader>
 
@@ -220,7 +218,7 @@ export function PlansDialog({
           )}
         </div>
 
-        <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2 grid gap-3 md:grid-cols-3">
           {PRICING_PLANS.map((plan) => (
             <PlanCard
               key={plan.id}

@@ -132,7 +132,7 @@ export const HOME_PAGE: HeadSpec = {
 
 const PRICING_TITLE = "AETEA Pricing | Plans & Credits";
 const PRICING_DESCRIPTION =
-  "AETEA pricing for Start, Spark, Sprint, and Spire. Explore credits, monthly and annual subscriptions, add-ons, and usage rules.";
+  "AETEA pricing for Spark, Sprint, and Spire. Explore credits, monthly and annual subscriptions, add-ons, and usage rules.";
 
 /** "$1990" -> "1990.00". Throws rather than publish a price it cannot read. */
 export function priceAmount(display: string): string {
@@ -162,8 +162,8 @@ function planOffer(plan: PricingPlan, period: "oneTime" | "monthly" | "annual", 
     availability: "https://schema.org/InStock",
     seller,
   };
-  // Start's 7-day window is in the description, from plan.specs. Schema.org
-  // has no property for "access lasts N days after purchase"; eligibleDuration
+  // A one-time plan's window would be in the description, from plan.specs.
+  // Schema.org has no property for "access lasts N days after purchase"; eligibleDuration
   // means how long the offer itself stands, which is not the same thing.
   if (period !== "oneTime") {
     offer.priceSpecification = {

@@ -443,7 +443,7 @@ export function TierPicker({
   disabled: boolean;
 }) {
   const [options, setOptions] = useState<TierOption[]>([]);
-  // Max is not included on free credits (AETEA-AI#146); Start or a plan unlocks it. It stays in
+  // Max is not included on free credits (AETEA-AI#146); a plan unlocks it. It stays in
   // the list, locked, so people can see what a plan adds; choosing it opens
   // the plans instead of changing the tier.
   const maxLocked = useLocked("max");
@@ -598,7 +598,7 @@ function ModeToggle({
       {locked ? (
         <Tooltip>
           <TooltipTrigger asChild>{button}</TooltipTrigger>
-          <TooltipContent side="top">Campaign comes with Start or a plan</TooltipContent>
+          <TooltipContent side="top">Campaign comes with a plan</TooltipContent>
         </Tooltip>
       ) : (
         button
