@@ -51,11 +51,26 @@ export class OutOfCreditsError extends Error {
   }
 }
 
+/**
+ * The human-readable part of an error body, or nothing.
+ *
+ * FastAPI sends `detail` as a string for an HTTPException, as an object with a
+ * `message` for our coded errors, and as a list of field errors for a 422.
+ * Passing the list to `new Error()` showed customers "[object Object]", which
+ * is what a stale pricing tab got after Start was retired (AETEA-AI#149).
+ */
+function readableDetail(body: unknown): string | undefined {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  const message = (detail as { message?: unknown } | null)?.message;
+  return typeof message === "string" ? message : undefined;
+}
+
 async function readError(response: Response, fallback: string): Promise<never> {
   if (response.status === 402) {
     let detail: string | undefined;
     try {
-      detail = (await response.json())?.detail;
+      detail = readableDetail(await response.json());
     } catch {
       /* a 402 with no body is still a 402 */
     }
@@ -63,7 +78,7 @@ async function readError(response: Response, fallback: string): Promise<never> {
   }
   let detail: string | undefined;
   try {
-    detail = (await response.json())?.detail;
+    detail = readableDetail(await response.json());
   } catch {
     /* fall through to the generic message */
   }
