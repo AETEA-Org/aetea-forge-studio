@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useBalance, usePlan, usePortal } from "@/hooks/useBilling";
-import { PRICING_PLANS } from "@/components/landing/pricing/pricingData";
+import { planById } from "@/components/landing/pricing/pricingData";
 import { PlansDialog } from "./PlansDialog";
 import { TopUpDialog } from "./TopUpDialog";
 import { formatCredits, formatDate } from "./format";
@@ -21,7 +21,9 @@ import { formatCredits, formatDate } from "./format";
 
 /** The monthly grant for a plan, so the balance bar has something to fill. */
 function grantFor(planId: string | null | undefined): number | null {
-  const plan = PRICING_PLANS.find((candidate) => candidate.id === planId);
+  // planById also finds retired plans: Start is no longer sold (AETEA-AI#149)
+  // but someone who bought it still holds it, and the bar needs its grant.
+  const plan = planById(planId);
   if (!plan) return null;
   const spec = plan.specs.find((line) => /credit/i.test(line));
   // Every number on the line, added up: Start reads "1,200 credits + 1,000
@@ -32,7 +34,7 @@ function grantFor(planId: string | null | undefined): number | null {
 }
 
 function accentFor(planId: string | null | undefined): string | null {
-  return PRICING_PLANS.find((candidate) => candidate.id === planId)?.accent ?? null;
+  return planById(planId)?.accent ?? null;
 }
 
 export function BillingPane() {
@@ -116,9 +118,7 @@ export function BillingPane() {
   // paid period, so this is gated on the cancellation rather than on the end
   // date. It doubles as the balance bar's scale, which is why it is read once.
   const grant = cancelled ? null : grantFor(plan.data?.plan_id);
-  const planName =
-    PRICING_PLANS.find((candidate) => candidate.id === plan.data?.plan_id)?.name ??
-    null;
+  const planName = planById(plan.data?.plan_id)?.name ?? null;
 
   // Two segments of one bar: what is safe, and what goes away first. Widths are
   // against the plan's own monthly grant, so "how full is this" means something.

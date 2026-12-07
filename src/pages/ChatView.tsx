@@ -638,7 +638,7 @@ export default function ChatView() {
             <p className="flex items-center gap-2 text-sm">
               <Lock className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                This is a Campaign chat. Upgrade to Start or a plan to keep working on it. Your work
+                This is a Campaign chat. Choose a plan to keep working on it. Your work
                 is saved.
               </span>
             </p>

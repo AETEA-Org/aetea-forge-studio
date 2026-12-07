@@ -285,7 +285,7 @@ export default function App() {
                   disabled={isSubmitting || showLoadingScreen}
                   size="sm"
                   variant="outline"
-                  title="Campaign comes with Start or a plan"
+                  title="Campaign comes with a plan"
                   className="h-8 gap-1.5 rounded-lg border-dashed text-muted-foreground"
                 >
                   <Lock className="h-3.5 w-3.5" />

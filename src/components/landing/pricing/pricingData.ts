@@ -6,8 +6,8 @@
  * **1. Plan figures mirror the Stripe catalogue.** Prices and credit grants here
  * must match `AETEA-AI/app/services/stripe_catalog.py`, which is what a customer
  * is actually charged and actually granted. They disagreed until 2026-09-28 —
- * this page advertised Start at $2 for 100 credits while Stripe charged $5 and
- * granted 750 — so the catalogue values are repeated here with a pointer back,
+ * this page advertised one plan at $2 for 100 credits while Stripe charged $5
+ * and granted 750 — so the catalogue values are repeated here with a pointer back,
  * and changing one without the other is the bug to look for first.
  *
  * **2. Published credit prices are the ones the system charges.** They are the
@@ -162,32 +162,6 @@ assertPricesClearMargin();
 
 export const PRICING_PLANS: PricingPlan[] = [
   {
-    id: "start",
-    name: "Start",
-    accent: "#04818f",
-    tagline: "A low-cost, hands-on introduction to AETEA",
-    oneTime: {
-      price: "$12",
-      priceUnit: "one time",
-      priceUnitStacked: true,
-    },
-    // No user count: AETEA has no team support, and the old "1 user" / "3 users"
-    // lines implied a seat model that does not exist.
-    // The grant is one figure in the catalogue, 2,200 (`credits=2200` on
-    // `start_one_time`), with one expiry. "Bonus" is how the offer is worded,
-    // not a second kind of credit, so the two numbers here must add up to it.
-    specs: ["1,200 credits + 1,000 bonus credits", "Valid for 7 days", "No renewal"],
-    bestFor:
-      "First-time users who want to experience AETEA before choosing a subscription.",
-    receives: [
-      "Explore guided strategy, research, copy and creative thinking.",
-      "Clarify a brief, challenge or early idea.",
-      "Generate initial visual directions.",
-      "Keep everything you make.",
-      "Upgrade without starting the work again.",
-    ],
-  },
-  {
     id: "spark",
     name: "Spark",
     accent: "#6c14ff",
@@ -270,6 +244,49 @@ export const PRICING_PLANS: PricingPlan[] = [
     ],
   },
 ];
+
+/**
+ * Plans that are no longer sold but that some customers still hold.
+ *
+ * Start was retired on 2026-12-07 (AETEA-AI#149). Nobody can buy it, and no
+ * page or dialog lists it: everything that renders plans for sale reads
+ * PRICING_PLANS. It is kept here only so that someone who already bought Start
+ * still sees its name, colour and grant in Settings > Billing until their
+ * credits expire. Never render this list.
+ */
+export const RETIRED_PLANS: PricingPlan[] = [
+  {
+    id: "start",
+    name: "Start",
+    accent: "#04818f",
+    tagline: "A low-cost, hands-on introduction to AETEA",
+    oneTime: {
+      price: "$12",
+      priceUnit: "one time",
+      priceUnitStacked: true,
+    },
+    // No user count: AETEA has no team support, and the old "1 user" / "3 users"
+    // lines implied a seat model that does not exist.
+    // The grant is one figure in the catalogue, 2,200 (`credits=2200` on
+    // `start_one_time`), with one expiry. "Bonus" is how the offer is worded,
+    // not a second kind of credit, so the two numbers here must add up to it.
+    specs: ["1,200 credits + 1,000 bonus credits", "Valid for 7 days", "No renewal"],
+    bestFor:
+      "First-time users who want to experience AETEA before choosing a subscription.",
+    receives: [
+      "Explore guided strategy, research, copy and creative thinking.",
+      "Clarify a brief, challenge or early idea.",
+      "Generate initial visual directions.",
+      "Keep everything you make.",
+      "Upgrade without starting the work again.",
+    ],
+  },
+];
+
+/** A plan by id, for sale or retired. For naming what someone already holds. */
+export function planById(id: string | null | undefined): PricingPlan | undefined {
+  return [...PRICING_PLANS, ...RETIRED_PLANS].find((plan) => plan.id === id);
+}
 
 /**
  * The published credits per second of video, by resolution and audio.
@@ -424,7 +441,6 @@ export const PRICING_ADDONS: PricingAddon[] = TOPUP_QUICK_DOLLARS.map(
 export const CREDIT_RULES: string[] = [
   "For monthly subscriptions, unused credits expire at the next renewal and do not roll over.",
   "Annual subscriptions release one allocation on each monthly anniversary of purchase; unused credits from the previous allocation expire and do not roll over.",
-  "Start credits, including bonus credits, last 7 days from payment and do not renew. Add-ons are not available in Start.",
   "Add-ons are available only with an active subscription. They expire 30 days after purchase or at the end of the paid subscription period, whichever comes first, and do not roll over.",
   "Credits measure work performed and have a stated expiry. They are not cash or transferable value."
 ];
@@ -452,27 +468,11 @@ export const PRICING_FAQS: PricingFaqItem[] = [
   },
   {
     "question": "What happens if I run out mid-way?",
-    "answer": "AETEA stops and saves the work generated up to that point. Subscribers can top up and continue. Start users must move to Spark, Sprint, or Spire to continue."
-  },
-  {
-    "question": "Can I buy add-ons with Start?",
-    "answer": "No. Add-ons are available only to Spark, Sprint, and Spire subscribers."
+    "answer": "AETEA stops and saves the work generated up to that point. Subscribers can top up and continue. Without a subscription, choose Spark, Sprint, or Spire to continue."
   },
   {
     "question": "What happens when I need more credits?",
     "answer": "Active subscribers can add credits at any time from Settings without changing plans. If you regularly need more credits, consider moving to a larger plan."
-  },
-  {
-    "question": "Does Start renew automatically?",
-    "answer": "No. Start is a one-time, 7-day introduction. It does not renew or convert into a subscription."
-  },
-  {
-    "question": "When does the 7-day Start window begin?",
-    "answer": "At payment. The 7-day window begins when you purchase Start, and unused credits expire when it ends."
-  },
-  {
-    "question": "What happens to my work after Start ends?",
-    "answer": "Your work stays saved. Move to Spark, Sprint, or Spire to keep building on it."
   },
   {
     "question": "Can I make a video longer than 15 seconds?",
@@ -489,7 +489,7 @@ export const PRICING_FAQS: PricingFaqItem[] = [
 ];
 
 export const PACKAGE_VARIANTS_NOTE =
-  "The same AETEA capabilities are available across Start, Spark, Sprint, and Spire, subject to feature availability and the credits in your balance. Explore ideas and briefs; work through research, strategy, and copy; develop campaign foundations and deliverables; and generate images and videos.";
+  "The same AETEA capabilities are available across Spark, Sprint, and Spire, subject to feature availability and the credits in your balance. Explore ideas and briefs; work through research, strategy, and copy; develop campaign foundations and deliverables; and generate images and videos.";
 
 export const ADDONS_FOOTNOTE =
   "Add-ons are available only with an active Spark, Sprint, or Spire subscription. See credit rules for details.";
