@@ -218,7 +218,7 @@ export function PlansDialog({
           )}
         </div>
 
-        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+        <div className="mt-2 grid gap-3 md:grid-cols-3">
           {PRICING_PLANS.map((plan) => (
             <PlanCard
               key={plan.id}
