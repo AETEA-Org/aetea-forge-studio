@@ -14,6 +14,7 @@
 import { API_BASE_URL } from "@/services/config";
 import { backendHeaders } from "@/services/authHeaders";
 import { queryClient } from "@/services/queryClient";
+import { detailToMessage } from "./errorDetail";
 
 /** Every query key under which a billing figure is cached. */
 const BILLING_KEY = ["billing"];
@@ -55,7 +56,7 @@ async function readError(response: Response, fallback: string): Promise<never> {
   if (response.status === 402) {
     let detail: string | undefined;
     try {
-      detail = (await response.json())?.detail;
+      detail = detailToMessage(await response.json());
     } catch {
       /* a 402 with no body is still a 402 */
     }
@@ -63,7 +64,7 @@ async function readError(response: Response, fallback: string): Promise<never> {
   }
   let detail: string | undefined;
   try {
-    detail = (await response.json())?.detail;
+    detail = detailToMessage(await response.json());
   } catch {
     /* fall through to the generic message */
   }

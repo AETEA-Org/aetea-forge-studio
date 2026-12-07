@@ -78,8 +78,7 @@ function PricingPlanCard({
             </span>
             <span
               className={cn(
-                "font-price text-[3.2rem] italic sm:text-[3rem]",
-                plan.id !== "start" && "relative -left-[2px]",
+                "relative -left-[2px] font-price text-[3.2rem] italic sm:text-[3rem]",
               )}
             >
               {activePrice.price.replace(/^\$/, "")}
@@ -184,7 +183,7 @@ export function PricingTiers({ plans, onChoose, pendingPlanId }: PricingTierProp
           value={billingPeriod}
           onChange={setBillingPeriod}
         />
-        <div className="grid grid-cols-1 justify-items-center gap-y-6 sm:grid-cols-[repeat(2,minmax(0,260px))] sm:justify-center sm:gap-x-6 xl:grid-cols-[repeat(4,minmax(0,260px))] xl:gap-x-5">
+        <div className="grid grid-cols-1 justify-items-center gap-y-6 sm:grid-cols-[repeat(2,minmax(0,260px))] sm:justify-center sm:gap-x-6 sm:[&>*:last-child]:col-span-2 lg:grid-cols-[repeat(3,minmax(0,260px))] lg:gap-x-5 lg:[&>*:last-child]:col-span-1">
           {plans.map((plan) => (
             <PricingPlanCard
               key={plan.id}
