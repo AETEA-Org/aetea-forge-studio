@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -29,15 +29,24 @@ export function AssetPreviewDialog({
   const hasPrevious = index !== null && index > 0;
   const hasNext = index !== null && index < assets.length - 1;
 
+  // Resolve once per asset shown. The effect is keyed on the id, not on the
+  // asset object or the resolver: both get a new identity whenever the parent
+  // re-renders or refetches, and re-running here unmounts the media and asks
+  // the backend for a fresh URL each time.
+  const assetId = asset?.id;
+  const latest = useRef({ asset, resolveUrl });
+  latest.current = { asset, resolveUrl };
+
   useEffect(() => {
-    if (!asset) {
+    const { asset: current, resolveUrl: resolve } = latest.current;
+    if (!current) {
       setUrl(null);
       return;
     }
     let cancelled = false;
     setLoading(true);
     setUrl(null);
-    resolveUrl(asset, "view_url")
+    resolve(current, "view_url")
       .then((next) => {
         if (!cancelled) setUrl(next);
       })
@@ -47,7 +56,7 @@ export function AssetPreviewDialog({
     return () => {
       cancelled = true;
     };
-  }, [asset, resolveUrl]);
+  }, [assetId]);
 
   const goPrevious = useCallback(() => {
     if (hasPrevious && index !== null) onIndexChange(index - 1);
