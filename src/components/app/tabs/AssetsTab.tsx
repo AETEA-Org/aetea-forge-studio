@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -289,7 +289,9 @@ export function AssetsTab({ chatId, isModifying }: AssetsTabProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [previewAssetId, setPreviewAssetId] = useState<string | null>(null);
-  const [refreshingUrls, setRefreshingUrls] = useState<Set<string>>(new Set());
+  // Ids with a URL refresh in flight. A ref, not state: nothing renders from
+  // it, and as state it gave getValidUrl a new identity on every call.
+  const refreshingUrls = useRef<Set<string>>(new Set());
   const [pendingDelete, setPendingDelete] = useState<Asset | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -305,6 +307,7 @@ export function AssetsTab({ chatId, isModifying }: AssetsTabProps) {
 
   const {
     data: assetsData,
+    dataUpdatedAt: assetsFetchedAt,
     isLoading: assetsLoading,
     error: assetsError,
   } = useQuery({
@@ -319,7 +322,9 @@ export function AssetsTab({ chatId, isModifying }: AssetsTabProps) {
     [assetsData]
   );
   const topFolders = useMemo(() => getTopFolders(folders), [folders]);
-  const fetchedAt = (assetsData as { _fetchedAt?: number } | undefined)?._fetchedAt;
+  // When the signed URLs in assetsData were fetched. This query never set
+  // _fetchedAt, so every lookup used to count as expired and refresh.
+  const fetchedAt = assetsFetchedAt || undefined;
 
   const isUrlExpired = useCallback((at?: number): boolean => {
     if (!at) return true;
@@ -330,23 +335,19 @@ export function AssetsTab({ chatId, isModifying }: AssetsTabProps) {
     async (asset: Asset, urlKey: "view_url" | "download_url"): Promise<string> => {
       const existingUrl = urlKey === "view_url" ? asset.view_url : asset.download_url;
       if (!isUrlExpired(fetchedAt)) return existingUrl;
-      if (refreshingUrls.has(asset.id)) return existingUrl;
+      if (refreshingUrls.current.has(asset.id)) return existingUrl;
       try {
-        setRefreshingUrls((prev) => new Set(prev).add(asset.id));
+        refreshingUrls.current.add(asset.id);
         const result = await refreshAssetUrls(asset.id);
         return result[urlKey];
       } catch (err) {
         console.error("Failed to refresh asset URL:", err);
         return existingUrl;
       } finally {
-        setRefreshingUrls((prev) => {
-          const next = new Set(prev);
-          next.delete(asset.id);
-          return next;
-        });
+        refreshingUrls.current.delete(asset.id);
       }
     },
-    [fetchedAt, isUrlExpired, refreshingUrls]
+    [fetchedAt, isUrlExpired]
   );
 
   const invalidateAssetQueries = useCallback(async () => {
