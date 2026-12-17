@@ -334,7 +334,8 @@ export function AssetsTab({ chatId, isModifying }: AssetsTabProps) {
   const getValidUrl = useCallback(
     async (asset: Asset, urlKey: "view_url" | "download_url"): Promise<string> => {
       const existingUrl = urlKey === "view_url" ? asset.view_url : asset.download_url;
-      if (!isUrlExpired(fetchedAt)) return existingUrl;
+      // A list entry whose signing failed has no URL: fetch one rather than show nothing.
+      if (existingUrl && !isUrlExpired(fetchedAt)) return existingUrl;
       if (refreshingUrls.current.has(asset.id)) return existingUrl;
       try {
         refreshingUrls.current.add(asset.id);
