@@ -408,6 +408,66 @@ export async function acceptCampaignMode(chatId: string): Promise<void> {
 }
 
 /**
+ * How close together two identical reads must start to share one request.
+ *
+ * `useCampaignProposal` is mounted two to four times on one screen, and every
+ * copy re-reads on mount, on focus and on each run-state change, so the same
+ * GET goes out several times in the same instant. The browser lets only one
+ * request per URL run at a time, so the copies queued behind each other: three
+ * identical reads answered at about 500, 1,050 and 1,550 ms (issue #156).
+ *
+ * Joining is limited to reads that start within this window of the one in
+ * flight; a poll that lands while an older read is still out sends its own,
+ * exactly as before. A caller that joins gets the first caller's server
+ * snapshot, taken from a request that started at most this long before its
+ * own. Before, the browser's queue made its own request reach the server
+ * about 500 ms or more later, so a joiner can see slightly older data than it
+ * used to. That is safe here:
+ * - `decideProposal` is not shared, and `decide()` sets its result directly
+ *   rather than re-reading, so no read races a decision;
+ * - the backend stores the proposal row before it publishes
+ *   `campaign_proposal` (`app/aetea/proposals.py`), so a read triggered by
+ *   that event cannot miss the row;
+ * - any later change is picked up by the next four-second poll or the next
+ *   run-state change, as it was before.
+ */
+const JOIN_WINDOW_MS = 50;
+
+const inFlightReads = new Map<string, { promise: Promise<string>; startedAt: number }>();
+
+/**
+ * GET a JSON body, sharing the request with an identical one that started
+ * within `JOIN_WINDOW_MS`.
+ *
+ * The key carries the session token as well as the URL, so two accounts or a
+ * refreshed token never share a response. The request shares the body as
+ * text and every caller parses it itself, so each gets the same fresh objects
+ * a separate request would have produced (and a body that is not JSON fails
+ * in each caller, as `response.json()` did). A failed request reaches every
+ * caller that joined, so each keeps its own error and retry handling. The
+ * entry is dropped as soon as the request settles.
+ */
+async function sharedRead(path: string, failure: string): Promise<Record<string, unknown>> {
+  const headers = await authHeaders();
+  const key = `GET ${url(path)} ${headers["X-AETEA-Auth"] ?? ""}`;
+  const now = performance.now();
+  let entry = inFlightReads.get(key);
+  if (!entry || now - entry.startedAt > JOIN_WINDOW_MS) {
+    const promise = (async () => {
+      const response = await fetch(url(path), { headers });
+      if (!response.ok) throw new Error(await readErrorMessage(response, failure));
+      return response.text();
+    })();
+    const created = { promise, startedAt: now };
+    entry = created;
+    inFlightReads.set(key, created);
+    const clear = () => { if (inFlightReads.get(key) === created) inFlightReads.delete(key); };
+    promise.then(clear, clear);
+  }
+  return JSON.parse(await entry.promise) as Record<string, unknown>;
+}
+
+/**
  * Campaign changes still waiting on a decision in this conversation.
  *
  * Asked for on load, because a run that ended while the person was away left
@@ -415,11 +475,7 @@ export async function acceptCampaignMode(chatId: string): Promise<void> {
  * silently never happens.
  */
 export async function listProposals(chatId: string): Promise<CampaignProposal[]> {
-  const response = await fetch(url(`/ai/chats/${chatId}/proposals`), {
-    headers: await authHeaders(),
-  });
-  if (!response.ok) throw new Error(await readErrorMessage(response, "Could not check suggestions"));
-  const body = await response.json();
+  const body = await sharedRead(`/ai/chats/${chatId}/proposals`, "Could not check suggestions");
   return ((body.proposals ?? []) as Array<Record<string, unknown>>).map((row) => ({
     proposal_id: String(row.id ?? ""),
     summary: String(row.summary ?? ""),
@@ -732,10 +788,8 @@ export async function declineCampaignMode(chatId: string, offerId: string): Prom
 }
 
 export async function getProposal(chatId: string, proposalId: string): Promise<CampaignProposal> {
-  const response = await fetch(url(`/ai/chats/${chatId}/proposals/${proposalId}`), { headers: await authHeaders() });
-  if (!response.ok) throw new Error(await readErrorMessage(response, "Could not check that suggestion"));
-  const row = await response.json();
-  return { ...row, proposal_id: String(row.id) };
+  const row = await sharedRead(`/ai/chats/${chatId}/proposals/${proposalId}`, "Could not check that suggestion");
+  return { ...row, proposal_id: String(row.id) } as CampaignProposal;
 }
 
 
