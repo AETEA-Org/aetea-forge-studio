@@ -9,7 +9,8 @@ export const DEFAULT_TIER = "auto";
 
 type ChatRecord = Awaited<ReturnType<typeof getChat>>;
 
-/** Tier writes still in flight, per chat. `seq` picks out the latest one;
+/** Tier writes still in flight, per chat and user (`${chatId}|${email}`, as in
+ *  the query key). `seq` picks out the latest one;
  *  `refetchOwed` records that some write cancelled a chat refetch, which the
  *  latest write re-runs once the server holds its tier. Shared across hook
  *  instances because any of the four pickers can make the next change. */
@@ -63,22 +64,26 @@ export function useChatTier(chatId: string | undefined) {
       // reply) was read before this change and would land on top of the cache
       // write below, snapping every picker back to the old tier. Cancel it
       // first. Cancelling is synchronous: the query reverts to its pre-fetch
-      // state at once and the late response is dropped. Only when there is a
-      // cached record to protect, so a first load is never thrown away.
+      // state at once and the late response is kept out of the cache (the
+      // request itself still completes, since getChat ignores the AbortSignal).
+      // Only when there is a cached record to protect, so a first load is never
+      // thrown away.
       const query = queryClient.getQueryCache().find({ queryKey, exact: true });
       const cancelled =
         query?.state.data !== undefined && query.state.fetchStatus !== "idle";
       if (cancelled) void queryClient.cancelQueries({ queryKey, exact: true });
 
-      const entry = pendingTierWrites.get(chatId) ?? { seq: 0, refetchOwed: false };
+      const writeKey = `${chatId}|${user?.email}`;
+      const entry = pendingTierWrites.get(writeKey) ?? { seq: 0, refetchOwed: false };
       entry.seq += 1;
       entry.refetchOwed ||= cancelled;
-      pendingTierWrites.set(chatId, entry);
+      pendingTierWrites.set(writeKey, entry);
       const seq = entry.seq;
+      /** The entry if this is still the latest write (and clears it), else null. */
       const settle = () => {
-        const current = pendingTierWrites.get(chatId);
+        const current = pendingTierWrites.get(writeKey);
         if (current?.seq !== seq) return null;
-        pendingTierWrites.delete(chatId);
+        pendingTierWrites.delete(writeKey);
         return current;
       };
 
@@ -86,19 +91,33 @@ export function useChatTier(chatId: string | undefined) {
       queryClient.setQueryData(queryKey, (old: ChatRecord | undefined) =>
         old ? { ...old, tier: next } : old
       );
-      // Then persist. On success, if a refetch was cancelled above, run it now:
-      // it may have carried a new title or campaign, and the server row now
-      // holds this tier, so the picker does not move. Only the latest change
-      // does this, so two quick picks cannot flicker through the first one.
+      // Then persist. Only the latest change reconciles, so two quick picks
+      // cannot flicker through the first one or be reverted by its failure.
+      // On success the server row holds this tier. If a refetch was cancelled
+      // above (it may have carried a new title or campaign), or one is running
+      // now that may have read before the commit, refetch: invalidating
+      // replaces a running fetch with one that reads after the commit.
+      // Otherwise a refetch may already have landed with the old tier, so put
+      // this tier back without a request.
       // On failure, refetch rather than leaving the pickers showing a tier the
       // next turn will not actually run on.
       void patchChat(chatId, { tier: next }).then(
         () => {
-          if (settle()?.refetchOwed) void queryClient.invalidateQueries({ queryKey });
+          const s = settle();
+          if (!s) return;
+          const fetching =
+            queryClient.getQueryCache().find({ queryKey, exact: true })?.state
+              .fetchStatus !== "idle";
+          if (s.refetchOwed || fetching) {
+            void queryClient.invalidateQueries({ queryKey });
+          } else {
+            queryClient.setQueryData(queryKey, (old: ChatRecord | undefined) =>
+              old && old.tier !== next ? { ...old, tier: next } : old
+            );
+          }
         },
         () => {
-          settle();
-          void queryClient.invalidateQueries({ queryKey });
+          if (settle()) void queryClient.invalidateQueries({ queryKey });
         }
       );
     },
