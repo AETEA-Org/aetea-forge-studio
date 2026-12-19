@@ -9,6 +9,12 @@ export const DEFAULT_TIER = "auto";
 
 type ChatRecord = Awaited<ReturnType<typeof getChat>>;
 
+/** Tier writes still in flight, per chat. `seq` picks out the latest one;
+ *  `refetchOwed` records that some write cancelled a chat refetch, which the
+ *  latest write re-runs once the server holds its tier. Shared across hook
+ *  instances because any of the four pickers can make the next change. */
+const pendingTierWrites = new Map<string, { seq: number; refetchOwed: boolean }>();
+
 /** The intelligence tier for one chat, shared by every surface that can send on it.
  *
  *  **There is exactly one copy of this, and it lives in the query cache.** Four
@@ -53,15 +59,48 @@ export function useChatTier(chatId: string | undefined) {
   const setTier = useCallback(
     (next: string) => {
       if (!chatId || next === tier) return;
+      // A `GET /chats/:id` already in flight (the refetch after every agent
+      // reply) was read before this change and would land on top of the cache
+      // write below, snapping every picker back to the old tier. Cancel it
+      // first. Cancelling is synchronous: the query reverts to its pre-fetch
+      // state at once and the late response is dropped. Only when there is a
+      // cached record to protect, so a first load is never thrown away.
+      const query = queryClient.getQueryCache().find({ queryKey, exact: true });
+      const cancelled =
+        query?.state.data !== undefined && query.state.fetchStatus !== "idle";
+      if (cancelled) void queryClient.cancelQueries({ queryKey, exact: true });
+
+      const entry = pendingTierWrites.get(chatId) ?? { seq: 0, refetchOwed: false };
+      entry.seq += 1;
+      entry.refetchOwed ||= cancelled;
+      pendingTierWrites.set(chatId, entry);
+      const seq = entry.seq;
+      const settle = () => {
+        const current = pendingTierWrites.get(chatId);
+        if (current?.seq !== seq) return null;
+        pendingTierWrites.delete(chatId);
+        return current;
+      };
+
       // Cache first: every mounted picker reads this, so they all move at once.
       queryClient.setQueryData(queryKey, (old: ChatRecord | undefined) =>
         old ? { ...old, tier: next } : old
       );
-      // Then persist. On failure, refetch rather than leaving the pickers showing
-      // a tier the next turn will not actually run on.
-      void patchChat(chatId, { tier: next }).catch(() => {
-        void queryClient.invalidateQueries({ queryKey });
-      });
+      // Then persist. On success, if a refetch was cancelled above, run it now:
+      // it may have carried a new title or campaign, and the server row now
+      // holds this tier, so the picker does not move. Only the latest change
+      // does this, so two quick picks cannot flicker through the first one.
+      // On failure, refetch rather than leaving the pickers showing a tier the
+      // next turn will not actually run on.
+      void patchChat(chatId, { tier: next }).then(
+        () => {
+          if (settle()?.refetchOwed) void queryClient.invalidateQueries({ queryKey });
+        },
+        () => {
+          settle();
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chatId, tier, queryClient, user?.email]
