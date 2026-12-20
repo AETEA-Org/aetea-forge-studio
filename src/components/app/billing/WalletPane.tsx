@@ -303,6 +303,12 @@ function AutoReload({ wallet, onAdd }: { wallet: Wallet; onAdd: () => void }) {
               The last payment didn't go through. We'll try once more on {retry}.
             </p>
           )}
+          {state.waits_for_recharge && !state.paused_reason && !state.pending && (
+            <p className="mt-1 text-xs text-amber-500">
+              You're already below {formatCredits(state.trigger_credits)} credits, so it starts working after your next
+              recharge.
+            </p>
+          )}
           {state.pending && !(state.enabled && state.paused_reason) && (
             <p className="mt-1 text-xs text-amber-500">
               {state.pending.approve_url ? (

@@ -82,6 +82,8 @@ export interface AutoReloadState {
   used_cents: number;
   paused_reason: "card_failed" | "authentication" | "dispute" | null;
   retry_at: string | null;
+  /** Below the trigger through expiry or a changed setting, which never charges anyone. */
+  waits_for_recharge: boolean;
   pending: { recharge_id: string; amount_cents: number; approve_url: string | null } | null;
   card: { brand: string; last4: string } | null;
   enrolment_bonus_available: boolean;

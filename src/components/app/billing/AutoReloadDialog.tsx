@@ -55,7 +55,6 @@ function AutoReloadForm({ state, onDone }: { state: AutoReloadState; onDone: () 
   const [trigger, setTrigger] = useState(String(state.trigger_credits ?? 500));
   const [cap, setCap] = useState(String((state.monthly_cap_cents ?? 20000) / 100));
   const [agreed, setAgreed] = useState(false);
-  useEffect(() => setAgreed(false), [amount, trigger, cap]);
 
   const cents = toCents(amount);
   const choice = reloadChoice(trigger, cap);
@@ -72,6 +71,12 @@ function AutoReloadForm({ state, onDone }: { state: AutoReloadState; onDone: () 
       onDone();
     },
   });
+  // A failed save belongs to the settings it was for.
+  const { reset } = save;
+  useEffect(() => {
+    setAgreed(false);
+    reset();
+  }, [amount, trigger, cap, reset]);
   const problem =
     cents === null
       ? "Enter the amount in dollars and cents, like 49.99."
