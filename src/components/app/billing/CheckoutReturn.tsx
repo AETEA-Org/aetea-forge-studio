@@ -54,15 +54,15 @@ export function CheckoutReturn({ rechargeId, onClose }: { rechargeId: string; on
   const [title, text] = missing
     ? ["We couldn't find that payment", "Open Billing to see your balance and payments."]
     : ready
-    ? [
-        "Your credits are ready",
-        `${formatCredits(check.data?.total_credits)} credits added.${expires ? ` They expire on ${expires}.` : ""}`,
-      ]
-    : failed
-      ? ["The payment didn't go through", "No credits were added. You can try again whenever you like."]
-      : slow
-        ? ["Still confirming your payment", "We'll add the credits as soon as it clears. You don't need to pay again."]
-        : ["Confirming your payment", "This usually takes a few seconds. You can keep working."];
+      ? [
+          "Your credits are ready",
+          `${formatCredits(check.data?.total_credits)} credits added.${expires ? ` They expire on ${expires}.` : ""}`,
+        ]
+      : failed
+        ? ["The payment didn't go through", "No credits were added. You can try again whenever you like."]
+        : slow
+          ? ["Still confirming your payment", "We'll add the credits as soon as it clears. You don't need to pay again."]
+          : ["Confirming your payment", "This usually takes a few seconds. You can keep working."];
 
   return (
     <div

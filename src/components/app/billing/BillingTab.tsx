@@ -12,6 +12,8 @@ export function BillingTab() {
   if (pricing.data) return pricing.data.enabled ? <WalletPane /> : <BillingPane />;
   // No answer, or a backend from before recharges: what this build was made for.
   // A subscriber must be able to reach their plan and cancel it either way.
-  if (pricing.isError) return PAYG_BUILD ? <WalletPane /> : <BillingPane />;
+  // Counted rather than `isError`: the pane asks again as it opens, which clears
+  // `isError`, and the two would take turns for ever.
+  if (pricing.errorUpdateCount > 0) return PAYG_BUILD ? <WalletPane /> : <BillingPane />;
   return <Skeleton className="h-44 w-full rounded-xl" />;
 }
