@@ -77,10 +77,10 @@ export function AgreementBoundary({ children }: { children: ReactNode }) {
       }}>{saving ? "Saving agreement…" : "Agree and continue"}</Button>
       <Button variant="outline" className="w-full" disabled={openingBilling} onClick={async () => {
         setOpeningBilling(true); setBillingError("");
-        try { const url = await openPortal(); if (url) window.location.assign(url); else setBillingError("There is no subscription to manage. Contact support for other billing requests."); }
+        try { const url = await openPortal(); if (url) window.location.assign(url); else setBillingError("There are no payments to manage yet. Contact support for other billing requests."); }
         catch (err) { setBillingError(err instanceof Error ? err.message : "Could not open billing. Please contact support."); }
         finally { setOpeningBilling(false); }
-      }}>{openingBilling ? "Opening billing…" : "Manage billing / cancel subscription"}</Button>
+      }}>{openingBilling ? "Opening billing…" : "Manage billing"}</Button>
       {billingError && <p role="status" className="text-xs text-muted-foreground">{billingError}</p>}
       <div className="flex justify-between text-xs text-muted-foreground"><button type="button" onClick={() => void signOut()} className="underline">Sign out</button><SupportLink>Contact support / privacy requests</SupportLink></div>
       <p className="text-xs leading-5 text-muted-foreground">If you choose not to agree, you can sign out or contact us about your account, data access or deletion. You can always read the <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy Policy</a>.</p>

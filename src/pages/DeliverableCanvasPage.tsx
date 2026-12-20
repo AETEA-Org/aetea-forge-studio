@@ -370,7 +370,7 @@ export default function DeliverableCanvasPage() {
         finish();
         setRunError(
           code === OUT_OF_CREDITS
-            ? "You're out of credits. Add credits or pick a plan under Settings > Billing to carry on. What was made is saved."
+            ? "You're out of credits. Add credits under Settings > Billing to carry on. What was made is saved."
             : message,
         );
       },

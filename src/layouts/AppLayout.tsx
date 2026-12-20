@@ -9,12 +9,13 @@ import { getChat } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { useProjects } from "@/hooks/useProjects";
+import { CheckoutReturn } from "@/components/app/billing/CheckoutReturn";
 import { WelcomeGuide } from "@/components/app/WelcomeGuide";
 import type { CampaignTab } from "@/components/app/CampaignTabs";
 
 export function AppLayout() {
   // Stripe returns to /app, so this is the only place that sees it.
-  useCheckoutReturn();
+  const checkout = useCheckoutReturn();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [copilotCollapsed, setCopilotCollapsed] = useState(false);
@@ -53,6 +54,8 @@ export function AppLayout() {
 
   const showWelcomeGuide = (welcomePreview && !welcomePreviewClosed) || (
     location.pathname === "/app" &&
+    // Someone back from paying needs to see that it worked, not a tour over it.
+    !checkout.rechargeId &&
     welcomeDismissalReady &&
     !welcomeDismissed &&
     !projectsLoading &&
@@ -133,6 +136,7 @@ export function AppLayout() {
             onToggle={() => setCopilotCollapsed(!copilotCollapsed)} 
           />
         )}
+        {checkout.rechargeId && <CheckoutReturn rechargeId={checkout.rechargeId} onClose={checkout.clear} />}
         <WelcomeGuide open={showWelcomeGuide} onClose={dismissWelcomeGuide} />
       </div>
       </AutoMessageProvider>

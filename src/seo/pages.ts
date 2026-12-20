@@ -26,6 +26,15 @@ import {
   type PlanPrice,
   type PricingPlan,
 } from "@/components/landing/pricing/pricingData";
+import {
+  PAYG_BUILD,
+  RECHARGE_FAQS,
+  RECHARGE_RULES,
+  RECHARGE_TERMS,
+  creditsForRecharge,
+  dollars,
+  tierFor,
+} from "@/components/landing/pricing/rechargeTerms";
 import { absoluteUrl, SITE_ORIGIN, type HeadSpec } from "./head";
 
 const ORG_ID = `${SITE_ORIGIN}/#organization`;
@@ -92,7 +101,8 @@ function webPage(path: string, title: string, description: string, extra: Record
 
 const HOME_TITLE = "AETEA | Intelligence at work";
 const HOME_DESCRIPTION =
-  "AETEA connects research, strategy, creative, assets, channel deployment, and performance analysis from brief to market. Available by subscription.";
+  "AETEA connects research, strategy, creative, assets, channel deployment, and performance analysis from brief to market. " +
+  (PAYG_BUILD ? "Pay as you use." : "Available by subscription.");
 
 const application = {
   "@type": "WebApplication",
@@ -130,9 +140,10 @@ export const HOME_PAGE: HeadSpec = {
 // Pricing
 // ---------------------------------------------------------------------------
 
-const PRICING_TITLE = "AETEA Pricing | Plans & Credits";
-const PRICING_DESCRIPTION =
-  "AETEA pricing for Spark, Sprint, and Spire. Explore credits, monthly and annual subscriptions, add-ons, and usage rules.";
+const PRICING_TITLE = PAYG_BUILD ? "AETEA Pricing | Pay as you use" : "AETEA Pricing | Plans & Credits";
+const PRICING_DESCRIPTION = PAYG_BUILD
+  ? "Add AETEA credits from $25, with a bigger bonus on bigger recharges. No subscription. See what credits cost, how long they last, and how auto-reload works."
+  : "AETEA pricing for Spark, Sprint, and Spire. Explore credits, monthly and annual subscriptions, add-ons, and usage rules.";
 
 /** "$1990" -> "1990.00". Throws rather than publish a price it cannot read. */
 export function priceAmount(display: string): string {
@@ -199,6 +210,25 @@ const addonOffers = PRICING_ADDONS.map((addon) => ({
   seller,
 }));
 
+const rechargeOffers = RECHARGE_TERMS.presets.map((cents) => {
+  const credits = creditsForRecharge(RECHARGE_TERMS, cents).toLocaleString("en-US");
+  return {
+    "@type": "Offer",
+    "@id": `${absoluteUrl("/pricing")}#offer-recharge-${cents / 100}`,
+    name: `${dollars(cents)} recharge`,
+    description: `${credits} credits, including a ${tierFor(RECHARGE_TERMS, cents).bonus_pct}% bonus. Valid for 30 days from payment.`,
+    category: "Credits",
+    price: (cents / 100).toFixed(2),
+    priceCurrency: "USD",
+    url: absoluteUrl("/pricing"),
+    availability: "https://schema.org/InStock",
+    seller,
+  };
+});
+
+const creditRules = PAYG_BUILD ? RECHARGE_RULES : CREDIT_RULES;
+const faqs = PAYG_BUILD ? RECHARGE_FAQS : PRICING_FAQS;
+
 const itemList = (id: string, name: string, items: { name: string; description?: string }[]) => ({
   "@type": "ItemList",
   "@id": `${absoluteUrl("/pricing")}#${id}`,
@@ -224,7 +254,7 @@ export const PRICING_PAGE: HeadSpec = {
     "@graph": [
       organization,
       website,
-      { ...application, offers: [...planOffers, ...addonOffers] },
+      { ...application, offers: PAYG_BUILD ? rechargeOffers : [...planOffers, ...addonOffers] },
       webPage("/pricing", PRICING_TITLE, PRICING_DESCRIPTION, {
         about: { "@id": APP_ID },
         mainEntity: { "@id": APP_ID },
@@ -239,12 +269,12 @@ export const PRICING_PAGE: HeadSpec = {
         "What things cost in credits",
         CREDIT_ACTIONS.map((row) => ({ name: `${row.action}: ${row.cost}`, description: row.meaning })),
       ),
-      itemList("credit-rules", "Credit rules", CREDIT_RULES.map((rule) => ({ name: rule }))),
+      itemList("credit-rules", "Credit rules", creditRules.map((rule) => ({ name: rule }))),
       {
         "@type": "FAQPage",
         "@id": `${absoluteUrl("/pricing")}#faq`,
         url: absoluteUrl("/pricing"),
-        mainEntity: PRICING_FAQS.map((item) => ({
+        mainEntity: faqs.map((item) => ({
           "@type": "Question",
           name: item.question,
           acceptedAnswer: { "@type": "Answer", text: item.answer },
@@ -346,7 +376,7 @@ const LEGAL_PAGES_COPY = {
     path: "/terms",
     title: "AETEA | Terms & Conditions",
     description:
-      "Read about accounts, subscriptions, credits, payments, and responsibilities when using AETEA.",
+      "Read about accounts, credits, payments, and responsibilities when using AETEA.",
   },
 } as const;
 

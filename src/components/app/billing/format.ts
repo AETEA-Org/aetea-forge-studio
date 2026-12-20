@@ -31,6 +31,14 @@ export function formatDate(iso: string | null | undefined): string | null {
   });
 }
 
+/** Whole days left before `iso`, rounded up so the last day reads "1 day". */
+export function daysLeft(iso: string | null | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const end = new Date(iso).getTime();
+  if (Number.isNaN(end) || end <= now) return null;
+  return Math.ceil((end - now) / 86_400_000);
+}
+
 /** "28 Oct, 14:32" for a usage row, where the time distinguishes two runs. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";

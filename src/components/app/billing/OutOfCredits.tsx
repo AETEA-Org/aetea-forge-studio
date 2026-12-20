@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Coins } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { usePayg, useWallet } from "@/hooks/useRecharges";
 
 /**
  * What someone sees when they run out mid-conversation.
@@ -24,6 +25,11 @@ export function OutOfCredits({
   /** Inline in a conversation, rather than filling a settings pane. */
   compact?: boolean;
 }) {
+  const payg = usePayg();
+  const wallet = useWallet(payg);
+  // A refusal can also mean the credits exist but running work has them set
+  // aside. Telling that person they ran out would be wrong.
+  const inUse = payg && (wallet.data?.held ?? 0) > 0;
   return (
     <div
       className={cn(
@@ -41,17 +47,20 @@ export function OutOfCredits({
         )}
       >
         <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
-        You're out of credits
+        {inUse ? "Your credits are in use" : "You're out of credits"}
       </h3>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Everything you've made is saved. Add credits and AETEA picks up where
-        it stopped.
+        {inUse
+          ? "What's left is set aside for work that is still running. Wait for it to finish, or add more credits."
+          : "Everything you've made is saved. Add credits and AETEA picks up where it stopped."}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={onTopUp}>Add credits</Button>
-        <Button variant="outline" asChild>
-          <Link to="/app/settings?tab=billing&open=plans">See plans</Link>
-        </Button>
+        {!payg && (
+          <Button variant="outline" asChild>
+            <Link to="/app/settings?tab=billing&open=plans">See plans</Link>
+          </Button>
+        )}
       </div>
     </div>
   );

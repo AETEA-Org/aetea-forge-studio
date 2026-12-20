@@ -11,6 +11,7 @@ import { startTurn } from "@/services/agentRun";
 import { TierPicker } from "@/components/app/ChatInput";
 import { OutOfCredits } from "@/components/app/billing/OutOfCredits";
 import { CampaignCostNote } from "@/components/app/billing/CampaignCostNote";
+import { usePayg } from "@/hooks/useRecharges";
 import { UpgradeDialog } from "@/components/app/billing/UpgradeDialog";
 import { useLocked } from "@/hooks/useBilling";
 import { reportSendFailure } from "@/services/sendFailure";
@@ -86,6 +87,7 @@ export default function App() {
   // back as a red "failed" toast when what actually happened was an empty
   // balance.
   const [tier, setTier] = useState<string>("auto");
+  const payg = usePayg();
   const [outOfCredits, setOutOfCredits] = useState(false);
   const campaignLocked = useLocked("campaign");
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -285,7 +287,7 @@ export default function App() {
                   disabled={isSubmitting || showLoadingScreen}
                   size="sm"
                   variant="outline"
-                  title="Campaign comes with a plan"
+                  title={payg ? "Campaign unlocks with your first recharge" : "Campaign comes with a plan"}
                   className="h-8 gap-1.5 rounded-lg border-dashed text-muted-foreground"
                 >
                   <Lock className="h-3.5 w-3.5" />
@@ -306,7 +308,7 @@ export default function App() {
                 {isSubmitting ? "Processing…" : "Campaign"}
               </Button>
               )}
-              <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+              <UpgradeDialog feature="Campaign" open={upgradeOpen} onOpenChange={setUpgradeOpen} />
             </div>
           </div>
 

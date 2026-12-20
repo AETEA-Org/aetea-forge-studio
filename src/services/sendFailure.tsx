@@ -88,16 +88,16 @@ export function reportSendFailure(
     // A stale tab, or a plan that lapsed mid-session, can still get here, and
     // the answer is the same as the lock's: show what unlocks it.
     toast({
-      title: error.feature === "campaign" ? "Campaign needs an upgrade" : "AETEA Max needs an upgrade",
+      title: error.feature === "campaign" ? "Campaign is locked" : "AETEA Max is locked",
       description: error.message,
       action: (
         <ToastAction
-          altText="See plans"
+          altText="Open billing"
           onClick={() => {
             window.location.href = "/app/settings?tab=billing&open=plans";
           }}
         >
-          See plans
+          Open billing
         </ToastAction>
       ),
     });

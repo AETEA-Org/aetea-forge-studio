@@ -1,3 +1,5 @@
+import { PAYG_BUILD } from "@/components/landing/pricing/rechargeTerms";
+
 export const ADVISORY_BOOKING_URL =
   "https://calendar.google.com/calendar/appointments/schedules/AcZssZ2hd5VaNvEad7HJZSJN2NU-RH4kCxUuDRJZ1YrrmdBD5kRsFf7Mpdqrh850o7RU3lsGt4C2Nqk6";
 
@@ -11,8 +13,9 @@ export const ADVISORY_HERO = {
   title: "The 80 Ones Advisory",
   wisdomTagline: "Wisdom at play",
   tagline: "For consequential uncertainty",
-  subscriptionNote:
-    "AETEA is intelligence at work, available by subscription.",
+  subscriptionNote: PAYG_BUILD
+    ? "AETEA is intelligence at work, paid for as you use it."
+    : "AETEA is intelligence at work, available by subscription.",
   distinction:
     "The 80 Ones Advisory is distinct: a direct engagement with Ash Tal, founders of AETEA, for decision-makers facing choices when the underlying issue, viable path, or consequences are not yet understood.",
   uncertainty: [
@@ -77,8 +80,9 @@ export const ADVISORY_BOUNDARIES = {
     "The Advisory is not free strategy, speculative creative, packaged answers, labour by volume, staffing, or execution as the core offer.",
   credentials:
     "Ash Tal do not audition or prove worth through unpaid work. Credentials establish fit.",
-  subscription:
-    "The Advisory remains distinct from the AETEA subscription; neither requires the other.",
+  subscription: PAYG_BUILD
+    ? "The Advisory remains distinct from AETEA and its credits; neither requires the other."
+    : "The Advisory remains distinct from the AETEA subscription; neither requires the other.",
   followThrough:
     "What follows may be carried by the client, their own teams, AETEA, or others suited to the work. Human judgment determines the way forward.",
 } as const;

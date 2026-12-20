@@ -32,6 +32,7 @@ export function settingsNavigation(
 /**
  * Open Billing straight onto a way to buy credits.
  *
+ * Where recharges are on sale both open the same dialog. Where plans are,
  * `open=add` lets the billing pane pick the right dialog for this account:
  * top-ups for a subscriber, plans for everyone else, because a top-up checkout
  * refuses anyone without a subscription (AETEA-AI#146). `open=plans` goes to

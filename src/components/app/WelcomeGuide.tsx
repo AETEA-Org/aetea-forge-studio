@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { X } from "lucide-react";
+import { usePayg } from "@/hooks/useRecharges";
 import {
   Dialog,
   DialogClose,
@@ -83,6 +84,7 @@ interface WelcomeGuideProps {
 }
 
 export function WelcomeGuide({ open, onClose }: WelcomeGuideProps) {
+  const payg = usePayg();
   const [showConfetti, setShowConfetti] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
 
@@ -154,8 +156,8 @@ export function WelcomeGuide({ open, onClose }: WelcomeGuideProps) {
             </p>
             <p>
               To unlock <strong>Campaign</strong> and its capabilities across research, strategy,
-              creative, and asset development, select a subscription plan under Settings &gt;
-              Billing (see arrow).
+              creative, and asset development, {payg ? "add credits" : "select a subscription plan"} under
+              Settings &gt; Billing (see arrow).
             </p>
             <p>Hover over any element to see what it does.</p>
             <p>Happy exploring!</p>

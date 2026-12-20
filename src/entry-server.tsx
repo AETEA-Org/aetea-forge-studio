@@ -30,6 +30,13 @@ export {
   PRICING_ADDONS,
   PRICING_PLANS,
 } from "@/components/landing/pricing/pricingData";
+export {
+  PAYG_BUILD,
+  RECHARGE_RULES,
+  RECHARGE_TERMS,
+  creditsForRecharge,
+  tierLabel,
+} from "@/components/landing/pricing/rechargeTerms";
 export { ADVISORY_BOOKING_URL, ADVISORY_HERO } from "@/components/landing/advisory/advisoryData";
 
 const PAGES = { "/": Landing, "/pricing": Pricing, "/advisory": Advisory } as const;

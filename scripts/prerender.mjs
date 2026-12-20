@@ -173,6 +173,13 @@ const prices = ssr.PRICING_PLANS.map((plan) => {
     : `${plan.monthly.price} ${plan.monthly.priceUnit} or ${plan.annual.price} ${plan.annual.priceUnit}`;
   return `- ${plan.name}: ${price}. ${plan.specs.join(". ")}. ${plan.bestFor}`;
 });
+prices.push(`- Add-ons: ${ssr.PRICING_ADDONS.map((a) => `${a.name} credits for ${a.price}`).join(", ")}.`);
+const terms = ssr.RECHARGE_TERMS;
+const rechargePrices = terms.tiers.map(
+  (tier, index) =>
+    `- Recharge ${ssr.tierLabel(terms, index)}: ${tier.bonus_pct}% bonus credits, or ${tier.bonus_pct + terms.auto_reload_bonus_pct}% with auto-reload. ` +
+    `${ssr.creditsForRecharge(terms, tier.from_cents).toLocaleString("en-US")} credits at $${tier.from_cents / 100}.`,
+);
 const head = Object.fromEntries(ssr.MARKETING_PAGES.map((p) => [p.path, p.head]));
 await writeFile(
   path.join(dist, "llms.txt"),
@@ -187,12 +194,11 @@ await writeFile(
     "",
     "## Pricing (US dollars)",
     "",
-    ...prices,
-    `- Add-ons: ${ssr.PRICING_ADDONS.map((a) => `${a.name} credits for ${a.price}`).join(", ")}.`,
+    ...(ssr.PAYG_BUILD ? rechargePrices : prices),
     "",
     "## Credit rules",
     "",
-    ...ssr.CREDIT_RULES.map((rule) => `- ${rule}`),
+    ...(ssr.PAYG_BUILD ? ssr.RECHARGE_RULES : ssr.CREDIT_RULES).map((rule) => `- ${rule}`),
     "",
     "## Credit costs",
     "",
