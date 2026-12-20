@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PAYG_BUILD } from "@/components/landing/pricing/rechargeTerms";
 import { usePricing } from "@/hooks/useRecharges";
 import { BillingPane } from "./BillingPane";
 import { WalletPane } from "./WalletPane";
@@ -10,15 +10,8 @@ export function BillingTab() {
   // Waits for the server rather than guessing: this is the one screen where
   // showing the wrong one for a second would show the wrong prices.
   if (pricing.data) return pricing.data.enabled ? <WalletPane /> : <BillingPane />;
-  if (pricing.isError) {
-    return (
-      <div className="rounded-xl border border-border p-5">
-        <p className="text-sm text-muted-foreground">Couldn't load your billing.</p>
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => pricing.refetch()}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
+  // No answer, or a backend from before recharges: what this build was made for.
+  // A subscriber must be able to reach their plan and cancel it either way.
+  if (pricing.isError) return PAYG_BUILD ? <WalletPane /> : <BillingPane />;
   return <Skeleton className="h-44 w-full rounded-xl" />;
 }

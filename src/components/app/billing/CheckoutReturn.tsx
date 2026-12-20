@@ -5,11 +5,13 @@ import { CheckCircle2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { refreshBilling } from "@/services/billing";
-import { getRecharge } from "@/services/recharges";
+import { getRecharge, RechargeError } from "@/services/recharges";
 import { formatCredits, formatDate } from "./format";
 
 /** After this long, say it is slow. It keeps checking either way. */
 const SLOW_MS = 30_000;
+
+const isMissing = (error: unknown) => error instanceof RechargeError && error.status === 404;
 
 /**
  * What happened to a payment, after Stripe sends someone back (AETEA-AI#174).
@@ -25,8 +27,9 @@ export function CheckoutReturn({ rechargeId, onClose }: { rechargeId: string; on
   const check = useQuery({
     queryKey: ["recharge", rechargeId],
     queryFn: () => getRecharge(rechargeId),
-    retry: 2,
+    retry: (count, error) => !isMissing(error) && count < 2,
     refetchInterval: (query) => {
+      if (isMissing(query.state.error)) return false;
       const status = query.state.data?.status;
       return status && status !== "pending" ? false : slow ? 10_000 : 2_000;
     },
@@ -46,8 +49,11 @@ export function CheckoutReturn({ rechargeId, onClose }: { rechargeId: string; on
 
   const failed = status === "failed" || status === "expired";
   const ready = status === "granted";
+  const missing = isMissing(check.error);
   const expires = formatDate(check.data?.expires_at);
-  const [title, text] = ready
+  const [title, text] = missing
+    ? ["We couldn't find that payment", "Open Billing to see your balance and payments."]
+    : ready
     ? [
         "Your credits are ready",
         `${formatCredits(check.data?.total_credits)} credits added.${expires ? ` They expire on ${expires}.` : ""}`,
@@ -62,19 +68,24 @@ export function CheckoutReturn({ rechargeId, onClose }: { rechargeId: string; on
     <div
       role="status"
       className={cn(
-        "fixed inset-x-4 bottom-4 z-[75] rounded-xl border bg-background p-4 pr-11 shadow-lg sm:left-auto sm:w-[360px]",
-        failed || (slow && !ready) ? "border-amber-500" : ready ? "border-emerald-500/60" : "border-border",
+        "fixed inset-x-4 top-4 z-[75] rounded-xl border bg-background p-4 pr-11 shadow-lg sm:bottom-4 sm:left-auto sm:top-auto sm:w-[360px]",
+        failed || missing || (slow && !ready) ? "border-amber-500" : ready ? "border-emerald-500/60" : "border-border",
       )}
     >
       <p className="flex items-center gap-2 text-sm font-semibold">
         {ready ? (
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
-        ) : !failed ? (
+        ) : !failed && !missing ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />
         ) : null}
         {title}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+      {missing && (
+        <Button size="sm" variant="outline" className="mt-3" asChild onClick={onClose}>
+          <Link to="/app/settings?tab=billing">Open Billing</Link>
+        </Button>
+      )}
       {failed && (
         <Button size="sm" className="mt-3" asChild onClick={onClose}>
           <Link to="/app/settings?tab=billing&open=add">Try again</Link>

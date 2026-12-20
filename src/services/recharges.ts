@@ -96,7 +96,7 @@ export interface Wallet {
   lots: WalletLot[];
   auto_reload: AutoReloadState;
   /** A plan someone still has from before recharges. */
-  plan: { plan_id: string; current_period_end: string; cancel_at_period_end: boolean } | null;
+  plan: { plan_id: string; current_period_end: string | null; cancel_at_period_end: boolean } | null;
   has_billing_account: boolean;
 }
 
@@ -123,6 +123,7 @@ export class RechargeError extends Error {
     message: string,
     readonly code?: string,
     readonly quote?: RechargeQuote,
+    readonly status?: number,
   ) {
     super(message);
     this.name = "RechargeError";
@@ -140,13 +141,13 @@ async function call<T>(path: string, fallback: string, init: { method?: string; 
   if (response.ok) return response.json();
   const body = await response.json().catch(() => undefined);
   const detail = body?.detail;
-  if (typeof detail?.message === "string") throw new RechargeError(detail.message, detail.code, detail.quote);
-  throw new RechargeError(detailToMessage(body) ?? fallback);
+  if (typeof detail?.message === "string") throw new RechargeError(detail.message, detail.code, detail.quote, response.status);
+  throw new RechargeError(detailToMessage(body) ?? fallback, undefined, undefined, response.status);
 }
 
 /** What is for sale. Public, so it works before anyone signs in. */
-export async function getPricing(): Promise<RechargePricing> {
-  const response = await fetch(new URL("/billing/pricing", API_BASE_URL).toString());
+export async function getPricing(signal?: AbortSignal): Promise<RechargePricing> {
+  const response = await fetch(new URL("/billing/pricing", API_BASE_URL).toString(), { signal });
   if (!response.ok) throw new RechargeError("Could not load prices");
   return response.json();
 }

@@ -30,6 +30,8 @@ export function OutOfCredits({
   // A refusal can also mean the credits exist but running work has them set
   // aside. Telling that person they ran out would be wrong.
   const inUse = payg && (wallet.data?.held ?? 0) > 0;
+  // That work has finished since, and gave back what it did not use.
+  const back = payg && !inUse && (wallet.data?.credits ?? 0) > 0;
   return (
     <div
       className={cn(
@@ -47,12 +49,14 @@ export function OutOfCredits({
         )}
       >
         <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
-        {inUse ? "Your credits are in use" : "You're out of credits"}
+        {inUse ? "Your credits are in use" : back ? "You have credits again" : "You're out of credits"}
       </h3>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
         {inUse
           ? "What's left is set aside for work that is still running. Wait for it to finish, or add more credits."
-          : "Everything you've made is saved. Add credits and AETEA picks up where it stopped."}
+          : back
+            ? "Send your message again to carry on."
+            : "Everything you've made is saved. Add credits and AETEA picks up where it stopped."}
       </p>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={onTopUp}>Add credits</Button>

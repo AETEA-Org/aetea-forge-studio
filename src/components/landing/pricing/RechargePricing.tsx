@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,6 @@ const STEP = 500;
  */
 export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd: (cents: number) => void }) {
   const [cents, setCents] = useState(10_000);
-  const labelId = useId();
   const current = tierFor(terms, cents);
   const manual = creditsForRecharge(terms, cents);
   const auto = creditsForRecharge(terms, cents, true);
@@ -32,9 +31,6 @@ export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd:
           </p>
 
           <div className="flex items-baseline justify-between gap-3">
-            <span id={labelId} className="sr-only">
-              Recharge amount
-            </span>
             <span className="font-price text-4xl leading-none tabular-nums">{dollars(cents)}</span>
             <span className="text-sm text-muted-foreground">+ tax</span>
           </div>
@@ -45,7 +41,8 @@ export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd:
             step={STEP}
             value={[cents]}
             onValueChange={([value]) => setCents(value)}
-            aria-labelledby={labelId}
+            aria-label="Recharge amount"
+            aria-valuetext={dollars(cents)}
           />
           <dl aria-live="polite">
             <div className="flex items-baseline justify-between gap-4 py-2.5">

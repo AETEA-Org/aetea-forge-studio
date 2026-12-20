@@ -22,6 +22,7 @@ import type { LegalDocument } from "@/services/legal";
 
 export { renderHeadHtml } from "@/seo/head";
 export { DEFAULT_PAGE, LEGAL_PAGES, MARKETING_PAGES, legalPageHead } from "@/seo/pages";
+export { getPricing } from "@/services/recharges";
 export { legalDocuments } from "@/services/legal";
 export { LEGAL_SNAPSHOT_ID } from "./pages/Policy";
 export {

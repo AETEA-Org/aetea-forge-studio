@@ -1,5 +1,6 @@
 import { ToastAction } from "@/components/ui/toast";
 import { cancelRun, ChatBusyError, OutOfCreditsError, PlanRequiredError } from "@/services/agentRun";
+import { PAYG_BUILD } from "@/components/landing/pricing/rechargeTerms";
 import { isUnreachable, LEGAL_REQUIRED_MESSAGE } from "@/services/errorDetail";
 
 type ToastFn = (opts: {
@@ -88,16 +89,16 @@ export function reportSendFailure(
     // A stale tab, or a plan that lapsed mid-session, can still get here, and
     // the answer is the same as the lock's: show what unlocks it.
     toast({
-      title: error.feature === "campaign" ? "Campaign is locked" : "AETEA Max is locked",
+      title: error.feature === "campaign" ? `Campaign ${PAYG_BUILD ? "is locked" : "needs an upgrade"}` : `AETEA Max ${PAYG_BUILD ? "is locked" : "needs an upgrade"}`,
       description: error.message,
       action: (
         <ToastAction
-          altText="Open billing"
+          altText={PAYG_BUILD ? "Add credits" : "See plans"}
           onClick={() => {
             window.location.href = "/app/settings?tab=billing&open=plans";
           }}
         >
-          Open billing
+          {PAYG_BUILD ? "Add credits" : "See plans"}
         </ToastAction>
       ),
     });

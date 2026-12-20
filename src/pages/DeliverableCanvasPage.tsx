@@ -1,3 +1,4 @@
+import { usePayg } from "@/hooks/useRecharges";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { ArrowLeft, Loader2, PanelLeftOpen } from "lucide-react";
@@ -52,6 +53,7 @@ import {
 } from "@/components/app/canvas/canvasLayout";
 
 export default function DeliverableCanvasPage() {
+  const payg = usePayg();
   const { chatId, taskId } = useParams<{ chatId: string; taskId: string }>();
   const navigate = useNavigate();
   const outletContext = useOutletContext<{
@@ -370,7 +372,7 @@ export default function DeliverableCanvasPage() {
         finish();
         setRunError(
           code === OUT_OF_CREDITS
-            ? "You're out of credits. Add credits under Settings > Billing to carry on. What was made is saved."
+            ? `You're out of credits. Add credits${payg ? "" : " or pick a plan"} under Settings > Billing to carry on. What was made is saved.`
             : message,
         );
       },

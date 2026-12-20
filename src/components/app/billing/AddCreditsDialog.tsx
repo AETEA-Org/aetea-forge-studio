@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { dollars } from "@/components/landing/pricing/rechargeTerms";
 import { usePricing, useQuote } from "@/hooks/useRecharges";
+import { isUnreachable } from "@/services/errorDetail";
 import { RechargeError, startRecharge } from "@/services/recharges";
 import { AutoReloadFields, reloadChoice } from "./AutoReloadFields";
 import { toCents, toText } from "./amount";
@@ -65,7 +66,7 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
   const [custom, setCustom] = useState(startOnPreset ? "" : toText(initialCents!));
   const [auto, setAuto] = useState(false);
   const [trigger, setTrigger] = useState("500");
-  const [cap, setCap] = useState("200");
+  const [capTyped, setCap] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -81,22 +82,28 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
           ? `The largest recharge is ${dollars(terms.max_cents)}.`
           : null;
 
+  // Until they set a limit themselves, suggest one that covers two recharges of
+  // this size. Never carried over from an amount they have moved on from.
+  const cap = capTyped ?? String(Math.max(200, amountError || !cents ? 0 : Math.ceil(cents / 100) * 2));
+
   const choice = auto ? reloadChoice(trigger, cap) : null;
   const incomplete = auto && !choice;
-  const { quote, fresh, error, isError } = useQuote(
+  const { quote, fresh, error, isError, refetch } = useQuote(
     !terms || cents === null || amountError || incomplete ? null : cents,
     choice,
   );
-  const quoteError = isError && !amountError ? (error as Error).message : null;
+  const quoteError = !isError || amountError
+    ? null
+    : isUnreachable(error)
+      ? "Can't reach AETEA. Check your connection."
+      : (error as Error).message;
 
   // Agreeing covers one set of terms. Change a figure and it is asked again.
   const consentText = fresh && auto ? quote?.consent_text ?? null : null;
-  useEffect(() => setAgreed(false), [cents, auto, trigger, cap]);
-
-  // A limit lower than one recharge would block it, so it follows the amount up.
-  const raiseCap = (amount: number | null) => {
-    if (amount && Number(cap) * 100 < amount) setCap(String(Math.ceil(amount / 100) * 2));
-  };
+  useEffect(() => {
+    setAgreed(false);
+    setNotice(null);
+  }, [cents, auto, trigger, cap]);
 
   const pay = useMutation({
     mutationFn: () => startRecharge(quote!.quote_id, auto ? quote!.consent_version : null),
@@ -105,13 +112,23 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
       window.location.href = checkout_url;
     },
     onError: (failure: Error) => {
-      if (failure instanceof RechargeError && failure.quote) {
+      // Whatever was wrong with that quote, the next try needs a new one.
+      if (failure instanceof RechargeError) {
         void client.invalidateQueries({ queryKey: ["recharge-quote"] });
         setAgreed(false);
       }
-      setNotice(failure.message);
+      setNotice(isUnreachable(failure) ? "Can't reach AETEA. Nothing was charged. Try again." : failure.message);
     },
   });
+
+  // The back button can bring this page back exactly as it was left, still
+  // waiting to go to Stripe.
+  const { reset } = pay;
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => event.persisted && reset();
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [reset]);
 
   if (pricing.isError) {
     return (
@@ -149,7 +166,6 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
               onClick={() => {
                 setPreset(amount);
                 setCustom("");
-                raiseCap(amount);
               }}
               className={cn(
                 "rounded-lg border px-1 py-2.5 text-center transition-colors",
@@ -179,15 +195,11 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
             value={custom}
             aria-invalid={!!amountError}
             aria-describedby="recharge-amount-error"
-            onChange={(event) => {
-              const value = event.target.value;
-              setCustom(value);
-              raiseCap(toCents(value));
-            }}
+            onChange={(event) => setCustom(event.target.value)}
             className="pl-7"
           />
         </div>
-        <p id="recharge-amount-error" role="alert" className="text-xs text-red-400 empty:hidden">
+        <p id="recharge-amount-error" aria-live="polite" className="text-xs text-red-400 empty:hidden">
           {amountError}
         </p>
       </div>
@@ -241,9 +253,14 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
             <Line label="Valid for" value={`${quote.validity_hours / 24} days from payment`} />
             <Line label="Price" value={`${dollars(quote.amount_cents)} + tax`} />
           </dl>
-        ) : quoteError && !auto ? (
-          <p className="text-red-400">{quoteError}</p>
-        ) : amountError || incomplete || quoteError ? null : (
+        ) : quoteError ? (
+          <div>
+            {!auto && <p className="text-red-400">{quoteError}</p>}
+            <Button type="button" variant="ghost" size="sm" className="mt-1" onClick={() => refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : amountError || incomplete ? null : (
           <Skeleton className="h-44 w-full" />
         )}
         {auto && fresh && quote && quote.auto_bonus_credits === 0 && (

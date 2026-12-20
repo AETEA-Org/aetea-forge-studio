@@ -11,7 +11,7 @@ import {
 import { useAuth } from "./useAuth";
 
 export function usePricing() {
-  return useQuery({ queryKey: ["recharge-pricing"], queryFn: getPricing, staleTime: 5 * 60_000 });
+  return useQuery({ queryKey: ["recharge-pricing"], queryFn: () => getPricing(), staleTime: 5 * 60_000, retry: 1 });
 }
 
 /**
@@ -66,10 +66,12 @@ function useSettled<T>(value: T, ms = 350): T {
  * they stay visible, dimmed, but cannot be bought.
  */
 export function useQuote(cents: number | null, autoReload: AutoReloadChoice | null) {
+  const { user } = useAuth();
   const wanted = { cents, autoReload };
   const asked = useSettled(wanted);
   const query = useQuery({
-    queryKey: ["recharge-quote", asked],
+    // A quote belongs to whoever asked for it.
+    queryKey: ["recharge-quote", user?.email, asked],
     queryFn: () => getQuote(asked.cents!, asked.autoReload),
     enabled: asked.cents !== null,
     placeholderData: keepPreviousData,

@@ -376,7 +376,7 @@ const LEGAL_PAGES_COPY = {
     path: "/terms",
     title: "AETEA | Terms & Conditions",
     description:
-      "Read about accounts, credits, payments, and responsibilities when using AETEA.",
+      `Read about accounts, ${PAYG_BUILD ? "" : "subscriptions, "}credits, payments, and responsibilities when using AETEA.`,
   },
 } as const;
 

@@ -121,6 +121,11 @@ function Balance({ wallet, onAdd }: { wallet: Wallet; onAdd: () => void }) {
         </span>
         <span className="pb-1 text-sm text-muted-foreground">credits</span>
       </div>
+      {wallet.purchased > 0 && wallet.bonus > 0 && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          {formatCredits(wallet.purchased)} bought, {formatCredits(wallet.bonus)} bonus and free
+        </p>
+      )}
       {wallet.held > 0 && (
         <p className="mb-3 text-xs text-muted-foreground">
           {formatCredits(wallet.held)} set aside for work that is running now. Anything it doesn't use comes back.
@@ -184,13 +189,14 @@ function PlanNotice({ plan }: { plan: Wallet["plan"] }) {
   if (!plan) return null;
   const name = planById(plan.plan_id)?.name ?? "AETEA";
   const date = formatDate(plan.current_period_end);
+  const on = date ? ` on ${date}` : "";
   return (
     <section className={CARD}>
       <p className="text-sm font-semibold">Your {name} subscription</p>
       <p className="mb-3 mt-1 text-sm text-muted-foreground">
         {plan.cancel_at_period_end
-          ? `Plans are no longer sold. Yours ends on ${date} and will not renew.`
-          : `Plans are no longer sold. Yours continues and renews on ${date} unless it is cancelled first.`}{" "}
+          ? `Plans are no longer sold. Yours ends${on} and will not renew.`
+          : `Plans are no longer sold. Yours continues and renews${on} unless it is cancelled first.`}{" "}
         The credits you paid for stay valid until the dates below.
       </p>
       <PortalButton />
@@ -219,7 +225,7 @@ function PausedNotice({ state }: { state: AutoReloadState }) {
   const approve = state.paused_reason === "authentication" ? state.pending?.approve_url : null;
   const why = {
     authentication: `Your bank asked you to approve the ${amount} payment. Nothing was charged.`,
-    card_failed: `Your card was declined for the ${amount} payment. Nothing was charged and no credits were added.`,
+    card_failed: `We couldn't charge your card for the ${amount} payment. No money was taken and no credits were added.`,
     dispute: "A payment on this account is disputed. Auto-reload can be used again once that is settled.",
   }[state.paused_reason];
   return (
@@ -272,7 +278,7 @@ function AutoReload({ wallet, onAdd }: { wallet: Wallet; onAdd: () => void }) {
   // Nothing to say yet to someone who has never bought anything, and a
   // subscriber already has credits arriving on their own.
   const onlyFree = wallet.lots.length > 0 && wallet.lots.every((lot) => lot.source === "free");
-  if (!state.enabled && (wallet.plan || onlyFree)) return null;
+  if (!state.enabled && !state.pending && (wallet.plan || onlyFree)) return null;
 
   // The first time is done with a recharge, which earns the bonus. After that
   // there is nothing to gain by paying again just to switch it on.
@@ -294,7 +300,21 @@ function AutoReload({ wallet, onAdd }: { wallet: Wallet; onAdd: () => void }) {
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{summary}</p>
           {retry && (
             <p className="mt-1 text-xs text-amber-500">
-              The last payment was declined. We'll try once more on {retry}.
+              The last payment didn't go through. We'll try once more on {retry}.
+            </p>
+          )}
+          {state.pending && !(state.enabled && state.paused_reason) && (
+            <p className="mt-1 text-xs text-amber-500">
+              {state.pending.approve_url ? (
+                <>
+                  Your bank asked you to approve a {dollars(state.pending.amount_cents)} payment.{" "}
+                  <a href={state.pending.approve_url} className="underline underline-offset-2">
+                    Approve payment
+                  </a>
+                </>
+              ) : (
+                `A ${dollars(state.pending.amount_cents)} payment is in progress. Its credits arrive when it completes.`
+              )}
             </p>
           )}
           {state.enabled && state.card && (
@@ -360,6 +380,7 @@ function History() {
           ))}
         </ul>
       )}
+      {history.isFetchNextPageError && <p className="mt-2 text-xs text-red-400">Couldn't load more. Try again.</p>}
       {history.hasNextPage && (
         <Button
           variant="ghost"

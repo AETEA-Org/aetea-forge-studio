@@ -17,6 +17,7 @@ export interface RechargeTerms {
   presets: number[];
   tiers: RechargeTier[];
   auto_reload_bonus_pct: number;
+  validity_hours: number;
 }
 
 export const RECHARGE_TERMS: RechargeTerms = {
@@ -29,6 +30,7 @@ export const RECHARGE_TERMS: RechargeTerms = {
     { from_cents: 50000, bonus_pct: 40 },
   ],
   auto_reload_bonus_pct: 10,
+  validity_hours: 720,
 };
 
 export function dollars(cents: number): string {

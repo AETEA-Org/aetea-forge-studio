@@ -84,6 +84,26 @@ const page = (head, body, extra = "") =>
 // The fallback shell first, from the untouched template.
 await writeFile(path.join(dist, "app.html"), page(ssr.DEFAULT_PAGE, ""));
 
+// The recharge prices on these pages are a copy (they are rendered before any
+// server can be asked). The backend decides what is charged, so a production
+// build that disagrees with it, or that would sell recharges before the backend
+// does, fails here instead of publishing.
+if (ssr.PAYG_BUILD) {
+  try {
+    const live = await ssr.getPricing(AbortSignal.timeout(20_000));
+    const same = (key) => JSON.stringify(live[key]) === JSON.stringify(ssr.RECHARGE_TERMS[key]);
+    const wrong = ["presets", "tiers", "auto_reload_bonus_pct", "validity_hours"].filter((key) => !same(key));
+    if (!live.enabled) wrong.push("enabled (the backend is not selling recharges)");
+    if (wrong.length) {
+      throw new Error(`they differ in: ${wrong.join(", ")}. Update rechargeTerms.ts, its rules and its FAQ text.`);
+    }
+    console.log(`recharge prices match the API (${live.version})`);
+  } catch (error) {
+    if (indexable) throw new Error(`Recharge prices do not match the API: ${error.message}`);
+    console.warn(`WARNING recharge prices not confirmed against the API: ${error.message}`);
+  }
+}
+
 for (const { path: route, file, head } of ssr.MARKETING_PAGES) {
   const body = ssr.render(route);
   if (body.length < 2000) throw new Error(`Prerender of ${route} is suspiciously short`);
