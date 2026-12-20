@@ -62,8 +62,18 @@ export function WalletPane() {
     setAmount(null);
     setAdding(true);
   };
-  const dialog = <AddCreditsDialog open={adding} onOpenChange={setAdding} initialCents={amount} />;
+  // The dialog keeps one place in the page whatever the wallet is doing. Moved
+  // between branches, it is rebuilt when the balance loads, and an amount being
+  // typed is lost.
+  return (
+    <>
+      <WalletContent wallet={wallet} onAdd={add} />
+      <AddCreditsDialog open={adding} onOpenChange={setAdding} initialCents={amount} />
+    </>
+  );
+}
 
+function WalletContent({ wallet, onAdd }: { wallet: ReturnType<typeof useWallet>; onAdd: () => void }) {
   if (wallet.isError && !wallet.data) {
     return (
       <div className={CARD}>
@@ -71,7 +81,6 @@ export function WalletPane() {
         <Button variant="ghost" size="sm" className="mt-2" onClick={() => wallet.refetch()}>
           Try again
         </Button>
-        {dialog}
       </div>
     );
   }
@@ -80,7 +89,6 @@ export function WalletPane() {
       <div className="space-y-4">
         <Skeleton className="h-44 w-full rounded-xl" />
         <Skeleton className="h-20 w-full rounded-xl" />
-        {dialog}
       </div>
     );
   }
@@ -90,11 +98,10 @@ export function WalletPane() {
     <div className="space-y-4">
       <PausedNotice state={data.auto_reload} />
       <PlanNotice plan={data.plan} />
-      <Balance wallet={data} onAdd={add} />
-      <AutoReload wallet={data} onAdd={add} />
+      <Balance wallet={data} onAdd={onAdd} />
+      <AutoReload wallet={data} onAdd={onAdd} />
       <History />
       {data.has_billing_account && !data.plan && <PortalButton />}
-      {dialog}
     </div>
   );
 }

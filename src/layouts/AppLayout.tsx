@@ -17,7 +17,8 @@ export function AppLayout() {
   // Stripe returns to /app, so this is the only place that sees it.
   const checkout = useCheckoutReturn();
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Open, it covers most of a phone, so it starts closed there.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 768);
   const [copilotCollapsed, setCopilotCollapsed] = useState(false);
   const [isModifying, setIsModifyingState] = useState(false);
   const [modifyingContext, setModifyingContextState] = useState<string | null>(null);

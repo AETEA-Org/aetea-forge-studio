@@ -173,13 +173,14 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
           <Input
             id="recharge-amount"
             inputMode="decimal"
+            maxLength={12}
             autoComplete="off"
             placeholder={`${(terms.min_cents / 100).toFixed(2)} or more`}
             value={custom}
             aria-invalid={!!amountError}
             aria-describedby="recharge-amount-error"
             onChange={(event) => {
-              const value = event.target.value.replace(/[^0-9.]/g, "");
+              const value = event.target.value;
               setCustom(value);
               raiseCap(toCents(value));
             }}

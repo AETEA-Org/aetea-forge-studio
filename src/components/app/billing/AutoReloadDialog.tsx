@@ -36,7 +36,11 @@ export function AutoReloadDialog({
           <DialogTitle>Auto-reload</DialogTitle>
           <DialogDescription>
             Nothing is charged when you save.
-            {state.card && ` Uses your ${state.card.brand} card ending ${state.card.last4}.`}
+            {state.card && (
+              <>
+                {" "}Uses your <span className="capitalize">{state.card.brand}</span> card ending {state.card.last4}.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         {open && <AutoReloadForm state={state} onDone={() => onOpenChange(false)} />}
@@ -94,8 +98,9 @@ function AutoReloadForm({ state, onDone }: { state: AutoReloadState; onDone: () 
         <Input
           id="reload-amount"
           inputMode="decimal"
+          maxLength={12}
           value={amount}
-          onChange={(event) => setAmount(event.target.value.replace(/[^0-9.]/g, ""))}
+          onChange={(event) => setAmount(event.target.value)}
         />
       </div>
       <AutoReloadFields
