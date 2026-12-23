@@ -32,10 +32,10 @@ function RechargePricingPage() {
   const navigate = useNavigate();
   const live = usePricing().data;
 
-  // Straight to the dialog in Billing, with this amount chosen. Signing in
-  // first keeps it: the address carries it, not this tab's memory.
-  const add = (cents: number) => {
-    const target = `/app/settings?tab=billing&open=add&amount=${cents / 100}`;
+  // Straight to the dialog in Billing, with these choices made. Signing in
+  // first keeps them: the address carries them, not this tab's memory.
+  const add = (cents: number, autoReload: boolean) => {
+    const target = `/app/settings?tab=billing&open=add&amount=${cents / 100}${autoReload ? "&auto=1" : ""}`;
     navigate(user ? target : `/auth?next=${encodeURIComponent(target)}`);
   };
 

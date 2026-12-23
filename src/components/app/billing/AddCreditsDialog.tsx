@@ -36,12 +36,18 @@ export function AddCreditsDialog({
   title = "Add credits",
   description = "Bigger recharges earn a bigger bonus. Credits last 30 days.",
   initialCents,
+  initialAuto,
+  autoReloadOn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title?: string;
   description?: string;
   initialCents?: number | null;
+  /** Start with auto-reload chosen. It is still agreed to here before paying. */
+  initialAuto?: boolean;
+  /** Auto-reload is already on, so choosing it here replaces those settings. */
+  autoReloadOn?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,20 +57,37 @@ export function AddCreditsDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {/* Mounted only while open, so each visit starts from a clean choice. */}
-        {open && <AddCreditsForm initialCents={initialCents} onCancel={() => onOpenChange(false)} />}
+        {open && (
+          <AddCreditsForm
+            initialCents={initialCents}
+            initialAuto={initialAuto}
+            autoReloadOn={autoReloadOn}
+            onCancel={() => onOpenChange(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | null; onCancel: () => void }) {
+function AddCreditsForm({
+  initialCents,
+  initialAuto = false,
+  autoReloadOn = false,
+  onCancel,
+}: {
+  initialCents?: number | null;
+  initialAuto?: boolean;
+  autoReloadOn?: boolean;
+  onCancel: () => void;
+}) {
   const pricing = usePricing();
   const client = useQueryClient();
   const terms = pricing.data;
   const startOnPreset = !initialCents || !!terms?.presets.includes(initialCents);
   const [preset, setPreset] = useState(startOnPreset && initialCents ? initialCents : 5000);
   const [custom, setCustom] = useState(startOnPreset ? "" : toText(initialCents!));
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(initialAuto);
   const [trigger, setTrigger] = useState("500");
   const [capTyped, setCap] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -211,7 +234,9 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
               Auto-reload, {terms.auto_reload_bonus_pct}% extra
             </span>
             <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-              Recharge this amount when you run low.
+              {autoReloadOn
+                ? "Already set up. Choosing it here replaces your current settings."
+                : "Recharge this amount when you run low."}
             </span>
           </Label>
           <Switch id="auto-reload" checked={auto} onCheckedChange={setAuto} />
@@ -233,15 +258,15 @@ function AddCreditsForm({ initialCents, onCancel }: { initialCents?: number | nu
       <div aria-live="polite" className={cn("text-sm transition-opacity", quote && !fresh && "opacity-50")}>
         {quote && !quoteError ? (
           <dl>
-            <Line label="Credits you buy" value={formatCredits(quote.purchased_credits)} />
+            <Line label="Purchased credits" value={formatCredits(quote.purchased_credits)} />
             <Line
-              label={`Recharge bonus, ${quote.bonus_pct}%`}
+              label={`Bonus credits (${quote.bonus_pct}%)`}
               value={`+${formatCredits(quote.standard_bonus_credits)}`}
               good
             />
             {quote.auto_bonus_credits > 0 && (
               <Line
-                label={`Auto-reload bonus, ${quote.auto_bonus_pct}%`}
+                label={`Auto-reload bonus credits (${quote.auto_bonus_pct}%)`}
                 value={`+${formatCredits(quote.auto_bonus_credits)}`}
                 good
               />

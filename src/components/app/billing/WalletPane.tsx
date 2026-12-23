@@ -42,33 +42,47 @@ export function WalletPane() {
   const location = useLocation();
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState<number | null>(null);
+  const [auto, setAuto] = useState(false);
 
   // Arrived to buy something (`billingNavigation`, or the pricing page with an
-  // amount). Then drop the parameters, so closing does not reopen it.
+  // amount and perhaps auto-reload). Then drop the parameters, so closing does not reopen it.
   const opening = searchParams.get("open");
   useEffect(() => {
     if (!opening) return;
     const dollarsAsked = Number(searchParams.get("amount"));
     setAmount(dollarsAsked > 0 ? Math.round(dollarsAsked * 100) : null);
+    setAuto(searchParams.get("auto") === "1");
     setAdding(true);
     const next = new URLSearchParams(searchParams);
     next.delete("open");
     next.delete("amount");
+    next.delete("auto");
     // Keep the router state: it holds the screen Settings returns to.
     setSearchParams(next, { replace: true, state: location.state });
   }, [opening, searchParams, setSearchParams, location.state]);
 
   const add = () => {
     setAmount(null);
+    setAuto(false);
     setAdding(true);
   };
+  const reloading = !!wallet.data?.auto_reload.enabled;
   // The dialog keeps one place in the page whatever the wallet is doing. Moved
   // between branches, it is rebuilt when the balance loads, and an amount being
   // typed is lost.
   return (
     <>
       <WalletContent wallet={wallet} onAdd={add} />
-      <AddCreditsDialog open={adding} onOpenChange={setAdding} initialCents={amount} />
+      <AddCreditsDialog
+        // Arriving with auto-reload chosen waits for the wallet: whether it is
+        // already on decides how the form starts. Not `isError`: a retry clears
+        // it, which would close the form while someone is typing.
+        open={adding && (!auto || !!wallet.data || wallet.errorUpdateCount > 0)}
+        onOpenChange={setAdding}
+        initialCents={amount}
+        initialAuto={auto && wallet.data?.auto_reload.enabled === false}
+        autoReloadOn={reloading}
+      />
     </>
   );
 }
@@ -123,7 +137,7 @@ function Balance({ wallet, onAdd }: { wallet: Wallet; onAdd: () => void }) {
       </div>
       {wallet.purchased > 0 && wallet.bonus > 0 && (
         <p className="mb-3 text-xs text-muted-foreground">
-          {formatCredits(wallet.purchased)} bought, {formatCredits(wallet.bonus)} bonus and free
+          {formatCredits(wallet.purchased)} purchased, {formatCredits(wallet.bonus)} bonus and free
         </p>
       )}
       {wallet.held > 0 && (
@@ -450,7 +464,7 @@ function Transaction({ item }: { item: WalletTransaction }) {
         {formatCredits(item.credits)}
         {item.kind === "recharge" && (
           <span className="block text-xs text-muted-foreground">
-            {formatCredits(item.purchased_credits)} bought
+            {formatCredits(item.purchased_credits)} purchased
             <br className="sm:hidden" />
             <span className="hidden sm:inline">, </span>
             {formatCredits(bonus)} bonus

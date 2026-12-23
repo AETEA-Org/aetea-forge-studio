@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { PRICING_BODY, PRICING_DISCLAIMER, PRICING_PAGE_TITLE } from "./pricingStyles";
@@ -14,11 +16,18 @@ const STEP = 500;
  * Takes the place of the plan cards. The slider is an illustration: the
  * purchase itself is priced again by the server, in the app.
  */
-export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd: (cents: number) => void }) {
+export function RechargePricing({
+  terms,
+  onAdd,
+}: {
+  terms: RechargeTerms;
+  onAdd: (cents: number, autoReload: boolean) => void;
+}) {
   const [cents, setCents] = useState(10_000);
+  const [autoReload, setAutoReload] = useState(false);
   const current = tierFor(terms, cents);
   const manual = creditsForRecharge(terms, cents);
-  const auto = creditsForRecharge(terms, cents, true);
+  const withAuto = creditsForRecharge(terms, cents, true);
 
   return (
     <section className="relative overflow-hidden pt-28 md:pt-36">
@@ -26,8 +35,9 @@ export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd:
         <div>
           <h1 className={`${PRICING_PAGE_TITLE} text-white`}>Pay for what you use</h1>
           <p className={`mb-8 mt-5 ${PRICING_BODY}`}>
-            Add credits when you need them. The more you add at once, the bigger the bonus. No subscription, nothing
-            to cancel.
+            Add credits when you need them. The more you recharge, the bigger the bonus. No subscription required.
+            Enable auto-reload for an extra {terms.auto_reload_bonus_pct}% bonus, with a monthly spending limit you
+            control.
           </p>
 
           <div className="flex items-baseline justify-between gap-3">
@@ -44,21 +54,38 @@ export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd:
             aria-label="Recharge amount"
             aria-valuetext={dollars(cents)}
           />
-          <dl aria-live="polite">
-            <div className="flex items-baseline justify-between gap-4 py-2.5">
-              <dt className="text-sm">Credits</dt>
-              <dd className="font-price text-xl tabular-nums">{manual.toLocaleString("en-US")}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-4 border-t border-border py-2.5">
-              <dt className="text-sm">With auto-reload</dt>
-              <dd className="font-price text-xl tabular-nums text-emerald-500">{auto.toLocaleString("en-US")}</dd>
-            </div>
+          <dl className="border-t border-border pt-2.5 text-sm">
+            {/* $1 buys 100 credits, so cents and purchased credits are the same number. */}
+            <Line label="Purchased credits" value={cents.toLocaleString("en-US")} />
+            <Line label={`Bonus credits (${current.bonus_pct}%)`} value={(manual - cents).toLocaleString("en-US")} />
+            <Line
+              label={`Auto-reload bonus credits (${terms.auto_reload_bonus_pct}%)`}
+              value={`+${(withAuto - manual).toLocaleString("en-US")}`}
+              good
+            />
           </dl>
-          <Button type="button" className="mt-4 h-11 w-full" onClick={() => onAdd(cents)}>
+          <div className="flex items-center gap-2.5 pb-3.5 pt-1.5">
+            <Checkbox
+              id="pricing-auto-reload"
+              checked={autoReload}
+              onCheckedChange={(value) => setAutoReload(value === true)}
+            />
+            <Label htmlFor="pricing-auto-reload" className="cursor-pointer font-normal">
+              Enable auto-reload
+            </Label>
+          </div>
+          <dl aria-live="polite" className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
+            <dt className="text-sm font-semibold">Total credits</dt>
+            <dd className={cn("font-price text-xl tabular-nums", autoReload && "text-emerald-500")}>
+              {(autoReload ? withAuto : manual).toLocaleString("en-US")}
+            </dd>
+          </dl>
+          <Button type="button" className="mt-4 h-11 w-full" onClick={() => onAdd(cents, autoReload)}>
             Add credits
           </Button>
           <p className={`mt-3 ${PRICING_DISCLAIMER}`}>
-            New accounts start with 1,000 free credits for 7 days. Bought and bonus credits last 30 days.
+            New accounts start with 1,000 free credits, valid for 7 days. Purchased and bonus credits are valid for 30
+            days from each recharge.
           </p>
         </div>
 
@@ -98,5 +125,14 @@ export function RechargePricing({ terms, onAdd }: { terms: RechargeTerms; onAdd:
         </div>
       </div>
     </section>
+  );
+}
+
+function Line({ label, value, good }: { label: string; value: string; good?: boolean }) {
+  return (
+    <div className="flex justify-between gap-4 py-1.5">
+      <dt>{label}</dt>
+      <dd className={cn("tabular-nums", good && "text-emerald-500")}>{value}</dd>
+    </div>
   );
 }

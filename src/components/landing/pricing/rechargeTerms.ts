@@ -82,12 +82,12 @@ export const RECHARGE_FAQS: PricingFaqItem[] = [
   {
     question: "How is the bonus worked out?",
     answer:
-      "It depends on how much you add in one go, before tax. $50 earns 25%, so it becomes 6,250 credits. $100 earns 30%, so it becomes 13,000. Separate recharges are not added together.",
+      "It depends on how much you add in one go. $50 earns 25%, so it becomes 6,250 credits. $100 earns 30%, so it becomes 13,000. Separate recharges are not added together.",
   },
   {
     question: "How long do credits last?",
     answer:
-      "30 days from payment, for bought and bonus credits alike. Each recharge keeps its own date, and AETEA uses the credits expiring soonest first.",
+      "30 days from payment, for purchased and bonus credits alike. Each recharge keeps its own date, and AETEA uses the credits expiring soonest first.",
   },
   {
     question: "What is auto-reload?",
@@ -117,6 +117,6 @@ export const RECHARGE_FAQS: PricingFaqItem[] = [
   {
     question: "Are all prices in US dollars?",
     answer:
-      "Yes. Applicable sales taxes are shown at checkout based on your location, before you pay. Your card may also apply currency-conversion charges.",
+      "Yes. Every price is in US dollars, plus any tax that applies. Your card may also apply currency-conversion charges.",
   },
 ];
