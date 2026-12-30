@@ -433,7 +433,7 @@ function transactionName(item: WalletTransaction): string {
 function Transaction({ item }: { item: WalletTransaction }) {
   const bonus = (item.standard_bonus_credits ?? 0) + (item.auto_bonus_credits ?? 0);
   const paid =
-    item.kind === "recharge" && item.total_cents
+    item.kind === "recharge" && item.total_cents != null
       ? `${dollars(item.total_cents)} paid${item.tax_cents ? `, ${dollars(item.tax_cents)} of it tax` : ""}`
       : null;
   return (
