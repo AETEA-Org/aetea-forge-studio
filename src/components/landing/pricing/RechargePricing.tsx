@@ -23,7 +23,7 @@ export function RechargePricing({
   terms: RechargeTerms;
   onAdd: (cents: number, autoReload: boolean) => void;
 }) {
-  const [cents, setCents] = useState(10_000);
+  const [cents, setCents] = useState(5_000);
   const [autoReload, setAutoReload] = useState(false);
   const current = tierFor(terms, cents);
   const manual = creditsForRecharge(terms, cents);
