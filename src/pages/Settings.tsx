@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { BillingPane } from "@/components/app/billing/BillingPane";
+import { BillingTab } from "@/components/app/billing/BillingTab";
 import { UsagePane } from "@/components/app/billing/UsagePane";
 import { settingsReturn } from "@/components/app/settingsNavigation";
 
@@ -76,7 +76,7 @@ export default function Settings() {
   ];
 
   return (
-    <div className="min-h-full p-8">
+    <div className="min-h-full p-4 sm:p-8">
       <div className="max-w-4xl mx-auto">
         {/* Back to whatever this was opened from, which is not always
             somewhere the sidebar can reach: a deliverable canvas is not in
@@ -91,18 +91,18 @@ export default function Settings() {
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back
         </Button>
-        <h1 className="font-display text-2xl font-bold mb-8">Settings</h1>
+        <h1 className="font-display text-2xl font-bold mb-4 md:mb-8">Settings</h1>
 
-        <div className="flex gap-8">
+        <div className="flex flex-col gap-4 md:flex-row md:gap-8">
           {/* Sidebar */}
-          <div className="w-48 shrink-0">
-            <nav className="space-y-1">
+          <div className="shrink-0 md:w-48">
+            <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => selectTab(tab.id)}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors",
+                    "flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors md:w-full",
                     activeTab === tab.id
                       ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -119,8 +119,8 @@ export default function Settings() {
           </div>
 
           {/* Content */}
-          <div className="flex-1">
-            <div className="glass rounded-xl p-6">
+          <div className="min-w-0 flex-1">
+            <div className="glass rounded-xl p-4 sm:p-6">
               {activeTab === "profile" && (
                 <div className="space-y-6">
                   <div>
@@ -165,7 +165,7 @@ export default function Settings() {
                 </div>
               )}
 
-              {activeTab === "billing" && <BillingPane />}
+              {activeTab === "billing" && <BillingTab />}
 
               {activeTab === "usage" && <UsagePane />}
 

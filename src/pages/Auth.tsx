@@ -47,12 +47,9 @@ export default function Auth() {
   useEffect(() => {
     if (user && !loading) {
       const next = searchParams.get("next");
-      const safe =
-        next &&
-        next.startsWith("/") &&
-        !next.startsWith("//") &&
-        // Some browsers normalise `/\host` to protocol-relative.
-        !next.startsWith("/\\");
+      // Resolved the way the browser will resolve it: `//host`, `/\host` and a
+      // slash followed by a tab all leave the site while starting with "/".
+      const safe = next?.startsWith("/") && new URL(next, window.location.origin).origin === window.location.origin;
       navigate(safe ? next : "/app");
     }
   }, [user, loading, navigate, searchParams]);

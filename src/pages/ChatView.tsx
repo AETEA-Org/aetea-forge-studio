@@ -33,6 +33,7 @@ import { useAgentRunState } from "@/hooks/useAgentRunState";
 import { useCampaignProposal } from "@/hooks/useCampaignProposal";
 import { invalidateForDataChange } from "@/services/dataChanged";
 import { reportSendFailure } from "@/services/sendFailure";
+import { usePayg } from "@/hooks/useRecharges";
 import { OutOfCredits } from "@/components/app/billing/OutOfCredits";
 import { useLocked } from "@/hooks/useBilling";
 import { Lock } from "lucide-react";
@@ -83,6 +84,7 @@ export default function ChatView() {
   // Shown where the answer would have been, and cleared as soon as they try
   // again — a stale "out of credits" card after a successful top-up would be
   // worse than not showing one at all.
+  const payg = usePayg();
   const [outOfCredits, setOutOfCredits] = useState(false);
   const [showCampaignLoading, setShowCampaignLoading] = useState(false);
   const [assetsOpen, setAssetsOpen] = useState(false);
@@ -638,12 +640,12 @@ export default function ChatView() {
             <p className="flex items-center gap-2 text-sm">
               <Lock className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                This is a Campaign chat. Choose a plan to keep working on it. Your work
-                is saved.
+                This is a Campaign chat. {payg ? "Add credits" : "Choose a plan"} to keep working
+                on it. Your work is saved.
               </span>
             </p>
             <Button size="sm" onClick={() => navigate("/app/settings?tab=billing&open=plans")}>
-              See plans
+              {payg ? "Add credits" : "See plans"}
             </Button>
           </div>
         )}

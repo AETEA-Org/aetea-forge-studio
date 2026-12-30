@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PAYG_BUILD } from "@/components/landing/pricing/rechargeTerms";
 import heroLogo from "@/assets/aetea-logo.jpeg";
 
 export function HeroSection() {
@@ -59,7 +60,7 @@ export function HeroSection() {
             className="text-base sm:text-lg text-foreground/60 max-w-2xl leading-[1.75] mb-10 opacity-0 animate-fade-in mx-auto"
             style={{ animationDelay: '0.4s' }}
           >
-            AETEA is an intelligence at work across research, strategy, creative, assets, channel deployment, and performance analysis, available by subscription.
+            AETEA is an intelligence at work across research, strategy, creative, assets, channel deployment, and performance analysis{PAYG_BUILD ? ". Pay as you use." : ", available by subscription."}
           </p>
 
           {/* CTAs */}

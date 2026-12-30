@@ -84,6 +84,26 @@ const page = (head, body, extra = "") =>
 // The fallback shell first, from the untouched template.
 await writeFile(path.join(dist, "app.html"), page(ssr.DEFAULT_PAGE, ""));
 
+// The recharge prices on these pages are a copy (they are rendered before any
+// server can be asked). The backend decides what is charged, so a production
+// build that disagrees with it, or that would sell recharges before the backend
+// does, fails here instead of publishing.
+if (ssr.PAYG_BUILD) {
+  try {
+    const live = await ssr.getPricing(AbortSignal.timeout(20_000));
+    const same = (key) => JSON.stringify(live[key]) === JSON.stringify(ssr.RECHARGE_TERMS[key]);
+    const wrong = ["presets", "tiers", "auto_reload_bonus_pct", "validity_hours"].filter((key) => !same(key));
+    if (!live.enabled) wrong.push("enabled (the backend is not selling recharges)");
+    if (wrong.length) {
+      throw new Error(`they differ in: ${wrong.join(", ")}. Update rechargeTerms.ts, its rules and its FAQ text.`);
+    }
+    console.log(`recharge prices match the API (${live.version})`);
+  } catch (error) {
+    if (indexable) throw new Error(`Recharge prices do not match the API: ${error.message}`);
+    console.warn(`WARNING recharge prices not confirmed against the API: ${error.message}`);
+  }
+}
+
 for (const { path: route, file, head } of ssr.MARKETING_PAGES) {
   const body = ssr.render(route);
   if (body.length < 2000) throw new Error(`Prerender of ${route} is suspiciously short`);
@@ -173,6 +193,13 @@ const prices = ssr.PRICING_PLANS.map((plan) => {
     : `${plan.monthly.price} ${plan.monthly.priceUnit} or ${plan.annual.price} ${plan.annual.priceUnit}`;
   return `- ${plan.name}: ${price}. ${plan.specs.join(". ")}. ${plan.bestFor}`;
 });
+prices.push(`- Add-ons: ${ssr.PRICING_ADDONS.map((a) => `${a.name} credits for ${a.price}`).join(", ")}.`);
+const terms = ssr.RECHARGE_TERMS;
+const rechargePrices = terms.tiers.map(
+  (tier, index) =>
+    `- Recharge ${ssr.tierLabel(terms, index)}: ${tier.bonus_pct}% bonus credits, or ${tier.bonus_pct + terms.auto_reload_bonus_pct}% with auto-reload. ` +
+    `${ssr.creditsForRecharge(terms, tier.from_cents).toLocaleString("en-US")} credits at $${tier.from_cents / 100}.`,
+);
 const head = Object.fromEntries(ssr.MARKETING_PAGES.map((p) => [p.path, p.head]));
 await writeFile(
   path.join(dist, "llms.txt"),
@@ -187,12 +214,11 @@ await writeFile(
     "",
     "## Pricing (US dollars)",
     "",
-    ...prices,
-    `- Add-ons: ${ssr.PRICING_ADDONS.map((a) => `${a.name} credits for ${a.price}`).join(", ")}.`,
+    ...(ssr.PAYG_BUILD ? rechargePrices : prices),
     "",
     "## Credit rules",
     "",
-    ...ssr.CREDIT_RULES.map((rule) => `- ${rule}`),
+    ...(ssr.PAYG_BUILD ? ssr.RECHARGE_RULES : ssr.CREDIT_RULES).map((rule) => `- ${rule}`),
     "",
     "## Credit costs",
     "",

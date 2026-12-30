@@ -291,7 +291,7 @@ export async function startTurn(
       const body = await response.clone().json().catch(() => null);
       const detail = body?.detail;
       if (detail?.code === "PLAN_REQUIRED") {
-        throw new PlanRequiredError(String(detail.message ?? "This needs a plan."), String(detail.feature ?? ""));
+        throw new PlanRequiredError(String(detail.message ?? "This is locked on your account."), String(detail.feature ?? ""));
       }
     }
     const message = await readErrorMessage(response, "Could not start the message");

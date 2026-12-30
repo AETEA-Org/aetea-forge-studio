@@ -9,8 +9,9 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useBalance } from "@/hooks/useBilling";
+import { usePayg } from "@/hooks/useRecharges";
 import { billingNavigation, settingsNavigation } from "@/components/app/settingsNavigation";
-import { formatCredits, formatDate } from "./format";
+import { daysLeft, formatCredits, formatDate } from "./format";
 
 /**
  * The balance, in the app chrome.
@@ -24,6 +25,7 @@ import { formatCredits, formatDate } from "./format";
  * - plenty: a clear outlined figure;
  * - free trial: blue, with the days left, because a deadline is what makes a
  *   trial worth acting on;
+ * - credits about to expire: an amber outline, with how many and when;
  * - low: solid amber, with the way to add more in the label;
  * - empty: solid red with a ring pulsing out of it. The pulse is the only
  *   motion and stops for anyone who has asked for reduced motion.
@@ -39,15 +41,8 @@ import { formatCredits, formatDate } from "./format";
 /** Below this, the balance is worth noticing. Roughly one substantial job. */
 const LOW_CREDITS = 300;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Whole days left before `iso`, rounded up so the last day reads "1 day". */
-function daysLeft(iso: string | null | undefined, now = Date.now()): number | null {
-  if (!iso) return null;
-  const end = new Date(iso).getTime();
-  if (Number.isNaN(end) || end <= now) return null;
-  return Math.ceil((end - now) / DAY_MS);
-}
+/** Credits about to expire are worth saying so this many days ahead. */
+const EXPIRING_DAYS = 3;
 
 export function CreditsPill({
   className,
@@ -62,6 +57,7 @@ export function CreditsPill({
   const navigate = useNavigate();
   const location = useLocation();
   const balance = useBalance(!preview);
+  const payg = usePayg();
   const data = preview
     ? { credits: 0, expiring_next: 0, next_expiry_at: null, expired_credits: 0, expired_at: null }
     : balance.data;
@@ -87,6 +83,9 @@ export function CreditsPill({
   const trialEnded =
     empty && "trial_ends_at" in data && !!data.trial_ends_at && daysLeft(data.trial_ends_at) === null;
   const expiryDate = formatDate(data.next_expiry_at);
+  const expiryDays = daysLeft(data.next_expiry_at);
+  const expiring =
+    payg && !empty && !low && !onTrial && data.expiring_next > 0 && expiryDays !== null && expiryDays <= EXPIRING_DAYS;
   const dayWord = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
   const label = empty
@@ -99,9 +98,11 @@ export function CreditsPill({
         : `${formatCredits(credits)} left · Add credits`
       : onTrial
         ? `${formatCredits(credits)} free · ${dayWord(trialDays)} left`
+        : expiring
+          ? `${formatCredits(data.expiring_next)} expire in ${dayWord(expiryDays)}`
         : `${formatCredits(credits)} credits`;
 
-  const Icon = empty ? Coins : low ? AlertTriangle : onTrial ? Gift : Coins;
+  const Icon = empty ? Coins : low || expiring ? AlertTriangle : onTrial ? Gift : Coins;
 
   // Anything that is a reason to buy goes straight to the buying; a healthy
   // balance opens Billing to read it.
@@ -128,7 +129,9 @@ export function CreditsPill({
             ? "border-amber-400 bg-amber-400 text-amber-950 hover:bg-amber-300"
             : onTrial
               ? "border-primary bg-primary/15 text-primary hover:bg-primary/25 dark:text-[#9dbcff]"
-              : "border-foreground/25 text-foreground hover:bg-muted",
+              : expiring
+                ? "border-amber-500 text-amber-500 hover:bg-amber-500/10"
+                : "border-foreground/25 text-foreground hover:bg-muted",
         className,
       )}
     >
@@ -145,12 +148,12 @@ export function CreditsPill({
           {empty ? (
             <span>
               {trialEnded
-                ? "Your free credits have ended. Add credits or pick a plan to carry on."
+                ? (payg ? "Your free credits have ended. Add credits to carry on." : "Your free credits have ended. Add credits or pick a plan to carry on.")
                 : "You're out of credits. Add more to carry on."}
             </span>
           ) : onTrial ? (
             <span>
-              Free credits for {dayWord(trialDays)} more. A plan unlocks Campaign
+              Free credits for {dayWord(trialDays)} more. {payg ? "Your first recharge" : "A plan"} unlocks Campaign
               and AETEA Max, and keeps you going after that.
             </span>
           ) : (

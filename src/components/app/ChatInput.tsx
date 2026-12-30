@@ -57,6 +57,7 @@ export type ChatMode = "brainstorm" | "campaign";
 import { ConfirmVideoDialog } from "@/components/app/billing/ConfirmVideoDialog";
 import { videoCreditsFor } from "@/components/app/billing/videoCost";
 import { useBalance, useLocked } from "@/hooks/useBilling";
+import { usePayg } from "@/hooks/useRecharges";
 import { UpgradeDialog } from "@/components/app/billing/UpgradeDialog";
 import { formatCredits } from "@/components/app/billing/format";
 
@@ -447,6 +448,7 @@ export function TierPicker({
   // the list, locked, so people can see what a plan adds; choosing it opens
   // the plans instead of changing the tier.
   const maxLocked = useLocked("max");
+  const payg = usePayg();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   useEffect(() => {
@@ -477,7 +479,7 @@ export function TierPicker({
 
   return (
     <>
-    <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+    <UpgradeDialog feature="AETEA Max" open={upgradeOpen} onOpenChange={setUpgradeOpen} />
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -541,7 +543,7 @@ export function TierPicker({
                 {locked && (
                   <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
                     <Lock className="h-3 w-3" aria-hidden="true" />
-                    Needs an upgrade
+                    {payg ? "Unlocks with a recharge" : "Needs an upgrade"}
                   </span>
                 )}
               </span>
@@ -572,6 +574,7 @@ function ModeToggle({
   disabled: boolean;
 }) {
   const campaignLocked = useLocked("campaign");
+  const payg = usePayg();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const locked = campaignLocked && mode === "brainstorm";
   const button = (
@@ -594,11 +597,13 @@ function ModeToggle({
   );
   return (
     <>
-      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+      <UpgradeDialog feature="Campaign" open={upgradeOpen} onOpenChange={setUpgradeOpen} />
       {locked ? (
         <Tooltip>
           <TooltipTrigger asChild>{button}</TooltipTrigger>
-          <TooltipContent side="top">Campaign comes with a plan</TooltipContent>
+          <TooltipContent side="top">
+            {payg ? "Campaign unlocks with your first recharge" : "Campaign comes with a plan"}
+          </TooltipContent>
         </Tooltip>
       ) : (
         button

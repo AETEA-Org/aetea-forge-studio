@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRefreshBilling } from "@/hooks/useBilling";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,17 +13,24 @@ import { useToast } from "@/hooks/use-toast";
  * A cancelled checkout is a decision, not a failure: the parameter is cleared
  * and nothing is said. Either way the parameter is removed, so a refresh does
  * not re-announce a purchase made ten minutes ago.
+ *
+ * A recharge also comes back with its id. Returned from here, so the layout can
+ * show `CheckoutReturn`, which waits for the server to say the credits exist.
  */
-export function useCheckoutReturn(): void {
+export function useCheckoutReturn(): { rechargeId: string | null; clear: () => void } {
   const refresh = useRefreshBilling();
   const { toast } = useToast();
+  const [rechargeId, setRechargeId] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const outcome = params.get("checkout");
     if (!outcome) return;
 
-    if (outcome === "success") {
+    const recharge = params.get("recharge");
+    if (outcome === "success" && recharge) {
+      setRechargeId(recharge);
+    } else if (outcome === "success") {
       refresh();
       toast({
         title: "Payment received",
@@ -32,6 +39,7 @@ export function useCheckoutReturn(): void {
     }
 
     params.delete("checkout");
+    params.delete("recharge");
     const query = params.toString();
     window.history.replaceState(
       {},
@@ -39,4 +47,6 @@ export function useCheckoutReturn(): void {
       `${window.location.pathname}${query ? `?${query}` : ""}`,
     );
   }, [refresh, toast]);
+
+  return { rechargeId, clear: () => setRechargeId(null) };
 }
