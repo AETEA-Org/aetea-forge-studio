@@ -4,13 +4,22 @@ import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react"
 import "./VideoBanner.css";
 
 const clips = [
-  { name: "Dad", file: "dad-balanced.mp4" },
-  { name: "Pay as you use", file: "pay-as-you-use.mp4" },
-  { name: "Mom", file: "mom.mp4" },
+  { name: "Dad", file: "dad-balanced" },
+  { name: "Pay as you use", file: "pay-as-you-use" },
+  { name: "Mom", file: "mom" },
 ];
 
 // Two playlist positions share the same video and navigation dot.
 const sequence = [0, 1, 2, 1];
+
+// Even metadata preloading can fetch large ranges. Attach sources only on
+// demand and keep them attached so scrolling away preserves playback position.
+function prepareClip(video: HTMLVideoElement, position: number) {
+  if (video.hasAttribute("src")) return;
+  const folder = window.matchMedia("(max-width: 767px)").matches ? "mobile/" : "";
+  video.src = `/banner/${folder}${clips[sequence[position]].file}.mp4`;
+}
+
 const control = "grid size-9 shrink-0 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline focus-visible:outline-white sm:size-11";
 const time = (seconds: number) =>
   Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
@@ -31,6 +40,7 @@ export function VideoBanner() {
   const soundControls = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [showPosters, setShowPosters] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
@@ -82,9 +92,10 @@ export function VideoBanner() {
     const update = () => setVisible(inView && !document.hidden);
     const resize = () => setFullscreen(document.fullscreenElement === frame.current);
     const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setShowPosters(true);
       inView = entry.intersectionRatio >= 0.25;
       update();
-    }, { threshold: 0.25 });
+    }, { threshold: [0, 0.25] });
     observer.observe(frame.current!);
     document.addEventListener("visibilitychange", update);
     document.addEventListener("fullscreenchange", resize);
@@ -110,7 +121,9 @@ export function VideoBanner() {
 
   useEffect(() => {
     const video = videos.current[index];
-    if (!visible || paused) return;
+    if (!visible) return;
+    prepareClip(video, index);
+    if (paused) return;
     let cancelled = false;
     video.play().catch(() => {
       if (!cancelled) setPaused(true);
@@ -159,7 +172,7 @@ export function VideoBanner() {
                   aria-label={clips[id].name}
                   aria-hidden={position !== index}
                   className="mr-4 h-full min-w-0 flex-[0_0_100%] rounded-xl object-contain md:mr-6 md:rounded-2xl"
-                  src={`/banner/${clips[id].file}`}
+                  poster={showPosters ? `/banner/${clips[id].file}.webp` : undefined}
                   preload="metadata"
                   muted={position !== index || muted}
                   playsInline
@@ -167,7 +180,13 @@ export function VideoBanner() {
                     if (position === index) setDuration(event.currentTarget.duration);
                   }}
                   onTimeUpdate={(event) => {
-                    if (position === index) setElapsed(event.currentTarget.currentTime);
+                    if (position !== index) return;
+                    const video = event.currentTarget;
+                    setElapsed(video.currentTime);
+                    if (visible && !video.paused && video.duration - video.currentTime <= 3) {
+                      const next = (index + 1) % sequence.length;
+                      prepareClip(videos.current[next], next);
+                    }
                   }}
                   onEnded={() => { if (position === index) carousel?.scrollNext(); }}
                 />
