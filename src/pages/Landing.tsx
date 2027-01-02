@@ -12,12 +12,20 @@ import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { HOME_PAGE } from "@/seo/pages";
 import { usePageMetadata } from "@/seo/usePageMetadata";
+import type { SyntheticEvent } from "react";
+
+function preventMediaSave(event: SyntheticEvent) {
+  if (event.target instanceof Element && event.target.closest("img, video")) {
+    event.preventDefault();
+  }
+}
 
 export default function Landing() {
   usePageMetadata(HOME_PAGE);
 
   return (
-    <div className="min-h-screen bg-background dark">
+    <div className="landing-media min-h-screen bg-background dark"
+      onContextMenuCapture={preventMediaSave} onDragStartCapture={preventMediaSave}>
       <Navbar />
       <main>
         <HeroSection />

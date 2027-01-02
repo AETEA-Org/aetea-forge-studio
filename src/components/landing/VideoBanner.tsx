@@ -174,6 +174,8 @@ export function VideoBanner() {
                   className="mr-4 h-full min-w-0 flex-[0_0_100%] rounded-xl object-contain md:mr-6 md:rounded-2xl"
                   poster={showPosters ? `/banner/${clips[id].file}.webp` : undefined}
                   preload="metadata"
+                  controlsList="nodownload"
+                  draggable={false}
                   muted={position !== index || muted}
                   playsInline
                   onLoadedMetadata={(event) => {

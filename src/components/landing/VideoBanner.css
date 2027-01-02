@@ -1,3 +1,9 @@
+.landing-media :is(img, video) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
 .banner-slider {
   appearance: none;
   cursor: pointer;
