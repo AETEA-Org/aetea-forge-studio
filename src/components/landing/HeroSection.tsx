@@ -10,7 +10,7 @@ const heroArrow = "ml-2 h-4 w-4 transition-transform group-hover:translate-x-1";
 export function HeroSection() {
   const demoUrl = import.meta.env.VITE_DEMO_BOOKING_URL;
   return (
-    <section className="relative min-h-[100vh] flex items-center justify-center overflow-hidden">
+    <section className="relative min-h-screen flex flex-col items-center overflow-hidden before:grow before:basis-32 md:before:basis-40">
       {/* Pure black background for top section where logo sits */}
       <div className="absolute inset-0 bg-black" />
       
@@ -28,7 +28,7 @@ export function HeroSection() {
       <div className="absolute top-1/3 left-1/4 w-[500px] h-[500px] bg-primary/15 rounded-full blur-[180px] animate-glow-pulse" />
       <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-primary/10 rounded-full blur-[150px] animate-glow-pulse" style={{ animationDelay: '1.5s' }} />
 
-      <div className="container relative z-10 px-6 lg:px-12 py-32 md:py-40 flex justify-center">
+      <div className="container relative z-10 px-6 lg:px-12 flex justify-center">
         <div className="max-w-[1100px] w-full flex flex-col items-center text-center">
           {/* Logo — cropped wordmark (~prev 683×253 proportions) */}
           <div
@@ -69,7 +69,7 @@ export function HeroSection() {
 
           {/* CTAs */}
           <div
-            className="grid w-max grid-cols-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none gap-4 mb-8 opacity-0 animate-fade-in"
+            className="grid w-max grid-cols-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none gap-4 opacity-0 animate-fade-in"
             style={{ animationDelay: '0.6s' }}
           >
             <Button asChild size="lg" className={`${heroButton} bg-foreground text-background hover:bg-foreground/90`}>
@@ -97,8 +97,8 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Scroll indicator - outside grid div so opacity isn't inherited */}
-      <div className="absolute bottom-8 inset-x-0 flex justify-center opacity-0 animate-fade-in" style={{ animationDelay: '0.9s' }}>
+      {/* Match the banner's top padding to center the indicator across the full gap. */}
+      <div className="relative flex grow basis-40 items-center pt-6 md:basis-48 md:pt-10 opacity-0 animate-fade-in" style={{ animationDelay: '0.9s' }}>
         <div className="w-6 h-10 rounded-full border border-foreground/20 flex items-start justify-center p-2">
           <div className="w-1 h-2 rounded-full bg-foreground/40 animate-bounce" />
         </div>
