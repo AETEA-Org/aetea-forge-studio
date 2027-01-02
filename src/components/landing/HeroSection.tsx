@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { PAYG_BUILD } from "@/components/landing/pricing/rechargeTerms";
 import heroLogo from "@/assets/aetea-logo.jpeg";
 
+const heroButton = "group h-14 w-full rounded-full px-8 text-base font-medium transition-all duration-300 hover:scale-105";
+const heroArrow = "ml-2 h-4 w-4 transition-transform group-hover:translate-x-1";
+
 export function HeroSection() {
+  const demoUrl = import.meta.env.VITE_DEMO_BOOKING_URL;
   return (
     <section className="relative min-h-[100vh] flex items-center justify-center overflow-hidden">
       {/* Pure black background for top section where logo sits */}
@@ -65,27 +69,30 @@ export function HeroSection() {
 
           {/* CTAs */}
           <div
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8 opacity-0 animate-fade-in"
+            className="grid w-max grid-cols-1 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none gap-4 mb-8 opacity-0 animate-fade-in"
             style={{ animationDelay: '0.6s' }}
           >
-            <Link to="/auth">
-              <Button 
-                size="lg" 
-                className="bg-foreground text-background hover:bg-foreground/90 rounded-full px-8 h-14 text-base group transition-all duration-300 hover:scale-105"
-              >
+            <Button asChild size="lg" className={`${heroButton} bg-foreground text-background hover:bg-foreground/90`}>
+              <Link to="/auth">
                 Start a brief
-                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Button>
-            </Link>
-            <a className="hidden" href="mailto:support@aetea.studio?subject=Demo%20Request">
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="border-foreground/20 text-foreground hover:bg-foreground/10 hover:border-foreground/40 rounded-full px-8 h-14 text-base transition-all duration-300"
-              >
-                Watch demo
-              </Button>
-            </a>
+                <ArrowRight className={heroArrow} />
+              </Link>
+            </Button>
+            {demoUrl && (
+              <div className="group relative">
+                <Button asChild size="lg" variant="outline"
+                  className={`${heroButton} border-foreground/30 text-foreground hover:border-foreground/60 hover:bg-foreground/10`}>
+                  <a href={demoUrl} target="_blank" rel="noopener noreferrer" aria-describedby="demo-hint">
+                    Book a demo
+                    <ArrowRight className={heroArrow} />
+                  </a>
+                </Button>
+                <span id="demo-hint" role="tooltip"
+                  className="pointer-events-none absolute top-full left-1/2 mt-3 w-max max-w-[85vw] -translate-x-1/2 rounded-full border border-foreground/60 px-2.5 py-0.5 text-[9px] tracking-[0.14em] text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                  EXPLORE AETEA IN A LIVE DEMONSTRATION
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

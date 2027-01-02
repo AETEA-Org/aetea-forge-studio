@@ -29,5 +29,5 @@ supabase/.temp/
 .vercel
 .env*
 !.env.example
-# Public social-link defaults only; never add service credentials here.
+# Public link defaults only. Never add service credentials here.
 !.env.production

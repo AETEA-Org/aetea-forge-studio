@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
+import { VideoBanner } from "@/components/landing/VideoBanner";
 import { WhatAeteaIs } from "@/components/landing/WhatAeteaIs";
 import { CreateLaunchGrow } from "@/components/landing/CreateLaunchGrow";
 import { ServicesGrid } from "@/components/landing/ServicesGrid";
@@ -20,6 +21,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <HeroSection />
+        <VideoBanner />
         <WhatAeteaIs />
         <CreateLaunchGrow />
         <ServicesGrid />

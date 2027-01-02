@@ -1,0 +1,30 @@
+.banner-slider {
+  appearance: none;
+  cursor: pointer;
+  color: #60a5fa;
+  background: linear-gradient(currentColor, currentColor) left center no-repeat,
+    linear-gradient(#ffffff80, #ffffff80) left center no-repeat;
+}
+
+.banner-slider[aria-orientation="vertical"] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  background-position: center bottom;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+
+.banner-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.banner-slider::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: none;
+  border-radius: 50%;
+  background: currentColor;
+}
